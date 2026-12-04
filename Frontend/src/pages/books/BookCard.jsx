@@ -1,14 +1,19 @@
 /* eslint-disable react/prop-types */
 import { FiShoppingCart } from 'react-icons/fi'
+import { HiHeart, HiOutlineHeart } from 'react-icons/hi2'
 import { getImgUrl } from '../../utils/getImgUrl'
 
 import { Link } from'react-router-dom'
 
-import { useDispatch } from'react-redux'
+import { useDispatch, useSelector } from'react-redux'
 import { addToCart } from '../../redux/features/cart/cartSlice'
+import { getSavedBookId, toggleSavedBook } from '../../redux/features/savedBooks/savedBooksSlice'
 
 const BookCard = ({book}) => {
     const dispatch =  useDispatch();
+    const isSaved = useSelector((state) => state.savedBooks.items.some(
+        (savedBook) => getSavedBookId(savedBook) === getSavedBookId(book)
+    ));
     const bookId = book?._id || `featured-${book?.id}`
     const coverImage = book?.coverImage
         ? `${getImgUrl(book.coverImage)}`
@@ -42,12 +47,25 @@ const BookCard = ({book}) => {
                     <p className="font-medium">
                     ${currentPrice} {originalPrice && <span className="line-through font-normal ml-2">$ {originalPrice}</span>}
                     </p>
-                    <button 
-                    onClick={() => handleAddToCart(book)}
-                    className="btn-primary flex shrink-0 items-center gap-1 px-4">
-                        <FiShoppingCart className="" />
-                        <span>Add to Cart</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => dispatch(toggleSavedBook(book))}
+                            aria-label={isSaved ? `Remove ${book?.title} from saved books` : `Save ${book?.title}`}
+                            aria-pressed={isSaved}
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 text-rose-600 transition-colors hover:bg-rose-50"
+                        >
+                            {isSaved ? <HiHeart className="h-5 w-5" /> : <HiOutlineHeart className="h-5 w-5" />}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleAddToCart(book)}
+                            className="btn-primary flex shrink-0 items-center gap-1 px-4"
+                        >
+                            <FiShoppingCart />
+                            <span>Add to Cart</span>
+                        </button>
+                    </div>
                     </div>
                 </div>
         </article>

@@ -19,6 +19,7 @@ import UserDashboard from "../pages/dashboard/users/UserDashboard";
 import AboutPage from "../pages/home/AboutPage";
 import BooksPage from "../pages/books/BooksPage";
 import ContactPage from "../pages/home/ContactPage";
+import SavedBooksPage from "../pages/books/SavedBooksPage";
 
 const router = createBrowserRouter([
     {
@@ -40,6 +41,10 @@ const router = createBrowserRouter([
         {
             path: "/books",
             element: <BooksPage/>
+        },
+        {
+          path: "/saved-books",
+          element: <SavedBooksPage/>
         },
         {
             path: "/contact",

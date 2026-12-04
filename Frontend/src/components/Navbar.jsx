@@ -26,6 +26,7 @@ const Navbar = () => {
     const [searchParams] = useSearchParams()
     const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "")
     const cartItems = useSelector(state => state.cart.cartItems);
+    const savedBooks = useSelector(state => state.savedBooks.items);
    
     const {currentUser, logout} = useAuth()
     
@@ -121,9 +122,14 @@ const Navbar = () => {
                         }
                     </div>
                     
-                    <button className="hidden text-slate-600 sm:block" aria-label="Saved books">
+                    <Link
+                        to="/saved-books"
+                        className="flex items-center gap-1 text-slate-600 transition-colors hover:text-rose-600"
+                        aria-label={`Saved books with ${savedBooks.length} items`}
+                    >
                         <HiOutlineHeart className="size-6" />
-                    </button>
+                        {savedBooks.length > 0 && <span className="text-sm font-semibold">{savedBooks.length}</span>}
+                    </Link>
 
                     <Link to="/cart" className="flex items-center rounded-lg bg-[#1A237E] p-2 text-white sm:px-3" aria-label={`Cart with ${cartItems.length} items`}>
                         <HiOutlineShoppingCart className='h-5 w-5' />
