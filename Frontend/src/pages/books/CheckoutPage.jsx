@@ -1,24 +1,26 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useForm } from "react-hook-form"
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { clearCart, getCartItemPrice } from '../../redux/features/cart/cartSlice';
 
 import Swal from'sweetalert2';
 import { useCreateOrderMutation } from '../../redux/features/orders/ordersApi';
 
 const CheckoutPage = () => {
     const cartItems = useSelector(state => state.cart.cartItems);
-    const totalPrice = cartItems.reduce((acc, item) => acc + item.newPrice, 0).toFixed(2);
+    const dispatch = useDispatch();
+    const totalPrice = Number(cartItems.reduce((acc, item) => acc + getCartItemPrice(item), 0).toFixed(2));
     const {  currentUser} = useAuth()
     const {
         register,
         handleSubmit,
-        watch,
         formState: { errors },
     } = useForm()
 
-    const [createOrder, {isLoading, error}] = useCreateOrderMutation();
+    const [createOrder, {isLoading}] = useCreateOrderMutation();
     const navigate =  useNavigate()
 
     const [isChecked, setIsChecked] = useState(false)
@@ -28,6 +30,7 @@ const CheckoutPage = () => {
             name: data.name,
             email: currentUser?.email,
             address: {
+                street: data.address,
                 city: data.city,
                 country: data.country,
                 state: data.state,
@@ -35,12 +38,22 @@ const CheckoutPage = () => {
         
             },
             phone: data.phone,
-            productIds: cartItems.map(item => item?._id),
+            productIds: cartItems
+                .map(item => item?._id)
+                .filter(id => /^[a-f\d]{24}$/i.test(id || "")),
+            items: cartItems.map(item => ({
+                productId: /^[a-f\d]{24}$/i.test(item?._id || "") ? item._id : undefined,
+                title: item.title,
+                price: getCartItemPrice(item),
+                image: item.coverImage || item.image || "",
+                quantity: 1,
+            })),
             totalPrice: totalPrice,
         }
         
         try {
             await createOrder(newOrder).unwrap();
+            dispatch(clearCart());
             Swal.fire({
                 title: "Confirmed Order",
                 text: "Your order placed successfully!",
@@ -53,11 +66,23 @@ const CheckoutPage = () => {
               navigate("/orders")
         } catch (error) {
             console.error("Error place an order", error);
-            alert("Failed to place an order")
+            Swal.fire({
+                title: "Order not placed",
+                text: error?.data?.message || "Please check your details and try again.",
+                icon: "error",
+            });
         }
     }
 
     if(isLoading) return <div>Loading....</div>
+    if (cartItems.length === 0) {
+        return (
+            <section className="min-h-screen flex flex-col items-center justify-center gap-4">
+                <h2 className="text-xl font-semibold">Your cart is empty</h2>
+                <Link to="/cart" className="text-blue-600 underline">Return to cart</Link>
+            </section>
+        );
+    }
     return (
         <section>
             <div className="min-h-screen p-6 bg-gray-100 flex items-center justify-center">
@@ -87,7 +112,7 @@ const CheckoutPage = () => {
                                             </div>
 
                                             <div className="md:col-span-5">
-                                                <label html="email">Email Address</label>
+                                                <label htmlFor="email">Email Address</label>
                                                 <input
 
                                                     type="text" name="email" id="email" className="h-10 border mt-1 rounded px-4 w-full bg-gray-50"
@@ -96,10 +121,17 @@ const CheckoutPage = () => {
                                                     placeholder="email@domain.com" />
                                             </div>
                                             <div className="md:col-span-5">
-                                                <label html="phone">Phone Number</label>
+                                                <label htmlFor="phone">Phone Number</label>
                                                 <input
-                                                    {...register("phone", { required: true })}
-                                                    type="number" name="phone" id="phone" className="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="+123 456 7890" />
+                                                    {...register("phone", {
+                                                        required: "Phone number is required",
+                                                        pattern: {
+                                                            value: /^\+?[0-9\s()-]{7,20}$/,
+                                                            message: "Enter a valid phone number",
+                                                        },
+                                                    })}
+                                                    type="tel" name="phone" id="phone" className="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="+123 456 7890" />
+                                                {errors.phone && <p className="mt-1 text-red-600">{errors.phone.message}</p>}
                                             </div>
 
                                             <div className="md:col-span-3">

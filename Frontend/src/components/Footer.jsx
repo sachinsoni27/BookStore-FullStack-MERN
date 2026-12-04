@@ -1,61 +1,61 @@
-import React from 'react'
 import footerLogo  from "../assets/footer-logo.png"
-
-import { FaFacebook, FaInstagram, FaTwitter } from "react-icons/fa"
+import { Link } from "react-router-dom"
+import { FiMail, FiMapPin, FiPhone } from "react-icons/fi"
+import { quickLinks, socialLinks } from "../assets/dummydata"
+import { footerStyles } from "../assets/dummystyles"
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-900 text-white py-10 px-4">
-      {/* Top Section */}
-      <div className="container mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
-        {/* Left Side - Logo and Nav */}
-        <div className="md:w-1/2 w-full">
-          <img src={footerLogo} alt="Logo" className="mb-5 w-36" />
-          <ul className="flex flex-col md:flex-row gap-4">
-            <li><a href="#home" className="hover:text-primary">Home</a></li>
-            <li><a href="#services" className="hover:text-primary">Services</a></li>
-            <li><a href="#about" className="hover:text-primary">About Us</a></li>
-            <li><a href="#contact" className="hover:text-primary">Contact</a></li>
-          </ul>
-        </div>
-
-        {/* Right Side - Newsletter */}
-        <div className="md:w-1/2 w-full">
-          <p className="mb-4">
-            Subscribe to our newsletter to receive the latest updates, news, and offers!
-          </p>
-          <div className="flex">
-            <input
-              type="email"
-              placeholder="Enter your email"
-              className="w-full px-4 py-2 rounded-l-md text-black"
-            />
-            <button className="bg-primary px-6 py-2 rounded-r-md hover:bg-primary-dark">
-              Subscribe
-            </button>
+    <footer className={footerStyles.footer}>
+      <div className={footerStyles.container}>
+        <div className={footerStyles.grid}>
+          <div className={footerStyles.logoBlock}>
+            <Link to="/" className={footerStyles.logoLink}>
+              <img src={footerLogo} alt="" className={footerStyles.logoImg} />
+              <span className={footerStyles.logoText}>The Bookstore</span>
+            </Link>
+            <p className={footerStyles.aboutText}>Thoughtfully selected books for readers, collectors, and the endlessly curious.</p>
+            <div className={footerStyles.socialWrap}>
+              {socialLinks.map(({ Icon, url }) => (
+                <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={footerStyles.socialButton} aria-label="Visit our social page">
+                  <Icon className={footerStyles.socialIcon} />
+                </a>
+              ))}
+            </div>
+          </div>
+          <div className={footerStyles.quickLinksBlock}>
+            <h3 className={footerStyles.quickLinksTitle}>Explore</h3>
+            <ul className={footerStyles.quickLinksList}>
+              {quickLinks.map((link) => (
+                <li key={link.title}>
+                  <Link to={link.url} className={footerStyles.quickLinkItem}>
+                    <span className={footerStyles.quickLinkDot} />
+                    {link.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className={footerStyles.newsletterBlock}>
+            <h3 className={footerStyles.newsletterTitle}>Reading notes</h3>
+            <p className={footerStyles.newsletterText}>Monthly recommendations, author stories, and new releases.</p>
+            <form className={footerStyles.formWrap} onSubmit={(event) => event.preventDefault()}>
+              <label htmlFor="newsletter-email" className="sr-only">Email address</label>
+              <input id="newsletter-email" type="email" placeholder="Email address" className={footerStyles.input} />
+              <button type="submit" className={footerStyles.button} aria-label="Subscribe"><FiMail className="h-4 w-4" /></button>
+            </form>
+          </div>
+          <div className={footerStyles.contactBlock}>
+            <h3 className={footerStyles.contactTitle}>Visit us</h3>
+            <div className={footerStyles.contactList}>
+              <p className={footerStyles.contactItem}><FiMapPin className={footerStyles.contactIcon} />123 Bookworm Lane, Kurunegala</p>
+              <p className={footerStyles.contactRow}><FiPhone className={footerStyles.contactIconInline} />037-123-4567</p>
+              <p className={footerStyles.contactRow}><FiMail className={footerStyles.contactIconInline} />hello@thebookstore.com</p>
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Bottom Section */}
-      <div className="container mx-auto flex flex-col md:flex-row justify-between items-center mt-10 border-t border-gray-700 pt-6">
-        {/* Left Side - Privacy Links */}
-        <ul className="flex gap-6 mb-4 md:mb-0">
-          <li><a href="#privacy" className="hover:text-primary">Privacy Policy</a></li>
-          <li><a href="#terms" className="hover:text-primary">Terms of Service</a></li>
-        </ul>
-
-        {/* Right Side - Social Icons */}
-        <div className="flex gap-6">
-          <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="hover:text-primary">
-            <FaFacebook size={24} />
-          </a>
-          <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="hover:text-primary">
-            <FaTwitter size={24} />
-          </a>
-          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="hover:text-primary">
-            <FaInstagram size={24} />
-          </a>
+        <div className={footerStyles.copyrightWrap}>
+          <p className={footerStyles.copyrightText}>© {new Date().getFullYear()} The Bookstore. All rights reserved.</p>
         </div>
       </div>
     </footer>

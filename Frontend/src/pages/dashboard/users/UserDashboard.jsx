@@ -1,4 +1,3 @@
-import React from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { useGetOrderByEmailQuery } from '../../../redux/features/orders/ordersApi';
 
@@ -24,8 +23,14 @@ const UserDashboard = () => {
                                     <p className="font-medium">Order ID: {order._id}</p>
                                     <p>Date: {new Date(order?.createdAt).toLocaleDateString()}</p>
                                     <p >Total: ${order.totalPrice}</p>
-                                    {order.productIds.map((productId) => (
-                                        <p key={productId} className='ml-1'>{productId}</p>
+                                    {(order.items?.length
+                                        ? order.items
+                                        : (order.productIds || []).map((productId) => ({ productId }))
+                                    ).map((item, itemIndex) => (
+                                        <p key={item.productId || itemIndex} className='ml-1'>
+                                            {item.title || item.productId}
+                                            {item.title && ` - $${item.price}`}
+                                        </p>
                                     ))}
                                 </li>
 

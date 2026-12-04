@@ -1,4 +1,7 @@
 const Book = require("./book.model");
+const mongoose = require("mongoose");
+
+const isValidBookId = (id) => mongoose.isValidObjectId(id);
 
 const postABook = async (req, res) => {
     try {
@@ -7,7 +10,8 @@ const postABook = async (req, res) => {
         res.status(200).send({message: "Book posted successfully", book: newBook})
     } catch (error) {
         console.error("Error creating book", error);
-        res.status(500).send({message: "Failed to create book"})
+        const status = error.name === "ValidationError" || error.name === "CastError" ? 400 : 500;
+        res.status(status).send({message: status === 400 ? "Invalid book data" : "Failed to create book"})
     }
 }
 
@@ -26,9 +30,12 @@ const getAllBooks =  async (req, res) => {
 const getSingleBook = async (req, res) => {
     try {
         const {id} = req.params;
+        if (!isValidBookId(id)) {
+            return res.status(400).send({message: "Invalid book ID"});
+        }
         const book =  await Book.findById(id);
         if(!book){
-            res.status(404).send({message: "Book not Found!"})
+            return res.status(404).send({message: "Book not Found!"})
         }
         res.status(200).send(book)
         
@@ -43,9 +50,12 @@ const getSingleBook = async (req, res) => {
 const UpdateBook = async (req, res) => {
     try {
         const {id} = req.params;
-        const updatedBook =  await Book.findByIdAndUpdate(id, req.body, {new: true});
+        if (!isValidBookId(id)) {
+            return res.status(400).send({message: "Invalid book ID"});
+        }
+        const updatedBook =  await Book.findByIdAndUpdate(id, req.body, {new: true, runValidators: true});
         if(!updatedBook) {
-            res.status(404).send({message: "Book is not Found!"})
+            return res.status(404).send({message: "Book is not Found!"})
         }
         res.status(200).send({
             message: "Book updated successfully",
@@ -60,9 +70,12 @@ const UpdateBook = async (req, res) => {
 const deleteABook = async (req, res) => {
     try {
         const {id} = req.params;
+        if (!isValidBookId(id)) {
+            return res.status(400).send({message: "Invalid book ID"});
+        }
         const deletedBook =  await Book.findByIdAndDelete(id);
         if(!deletedBook) {
-            res.status(404).send({message: "Book is not Found!"})
+            return res.status(404).send({message: "Book is not Found!"})
         }
         res.status(200).send({
             message: "Book deleted successfully",

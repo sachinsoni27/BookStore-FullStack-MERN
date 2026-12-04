@@ -1,5 +1,27 @@
 const mongoose =  require('mongoose');
 
+const orderItemSchema = new mongoose.Schema({
+    productId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Book',
+    },
+    title: {
+        type: String,
+        required: true,
+    },
+    price: {
+        type: Number,
+        required: true,
+        min: 0,
+    },
+    image: String,
+    quantity: {
+        type: Number,
+        default: 1,
+        min: 1,
+    },
+}, { _id: false });
+
 const orderSchema = new mongoose.Schema({
     name: {
         type: String,
@@ -10,6 +32,10 @@ const orderSchema = new mongoose.Schema({
         required: true,
     },
     address: {
+        street: {
+            type: String,
+            required: true,
+        },
         city: {
             type: String,
             required: true,
@@ -19,7 +45,7 @@ const orderSchema = new mongoose.Schema({
         zipcode: String,
     },
     phone: {
-        type: Number,
+        type: String,
         required: true,
     },
     productIds:[
@@ -29,6 +55,7 @@ const orderSchema = new mongoose.Schema({
             required: true,
         }
     ],
+    items: [orderItemSchema],
     totalPrice: {
         type: Number,
         required: true,

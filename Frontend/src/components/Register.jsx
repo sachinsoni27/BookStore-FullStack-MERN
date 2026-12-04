@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { FaGoogle } from "react-icons/fa";
 import { useForm } from "react-hook-form"
 import { useAuth } from '../context/AuthContext';
@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 const Register = () => {
     const [message, setMessage] = useState("");
     const {registerUser, signInWithGoogle} = useAuth();
+    const navigate = useNavigate();
     // console.log(registerUser)
     const {
         register,
@@ -21,9 +22,17 @@ const Register = () => {
         // console.log(data)
         try {
             await registerUser(data.email, data.password);
-            alert("User registered successfully!")
+            alert("User registered successfully!");
+            navigate("/");
         } catch (error) {
-           setMessage("Please provide a valid email and password") 
+           const messages = {
+                "auth/configuration-not-found": "Firebase Authentication is not configured. Enable Email/Password sign-in in the Firebase Console.",
+                "auth/operation-not-allowed": "Email/Password sign-in is disabled. Enable it in the Firebase Console.",
+                "auth/email-already-in-use": "An account already exists for this email.",
+                "auth/invalid-email": "Please enter a valid email address.",
+                "auth/weak-password": "Please choose a stronger password.",
+           };
+           setMessage(messages[error.code] || "Registration failed. Please try again.");
            console.error(error)
         }
       }

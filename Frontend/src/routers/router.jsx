@@ -16,6 +16,9 @@ import ManageBooks from "../pages/dashboard/manageBooks/ManageBooks";
 import AddBook from "../pages/dashboard/addBook/AddBook";
 import UpdateBook from "../pages/dashboard/EditBook/UpdateBook";
 import UserDashboard from "../pages/dashboard/users/UserDashboard";
+import AboutPage from "../pages/home/AboutPage";
+import BooksPage from "../pages/books/BooksPage";
+import ContactPage from "../pages/home/ContactPage";
 
 const router = createBrowserRouter([
     {
@@ -32,7 +35,15 @@ const router = createBrowserRouter([
         },
         {
             path: "/about",
-            element: <div>About</div>
+            element: <AboutPage/>
+        },
+        {
+            path: "/books",
+            element: <BooksPage/>
+        },
+        {
+            path: "/contact",
+            element: <ContactPage/>
         },
         {
           path: "/login",

@@ -7,7 +7,8 @@ const createAOrder = async (req, res) => {
     res.status(200).json(savedOrder);
   } catch (error) {
     console.error("Error creating order", error);
-    res.status(500).json({ message: "Failed to create order" });
+    const status = error.name === "ValidationError" || error.name === "CastError" ? 400 : 500;
+    res.status(status).json({ message: status === 400 ? "Invalid order data" : "Failed to create order" });
   }
 };
 

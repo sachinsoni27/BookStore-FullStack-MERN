@@ -1,4 +1,3 @@
-import React from 'react'
 import { FiShoppingCart } from "react-icons/fi"
 import { useParams } from "react-router-dom"
 
@@ -6,10 +5,19 @@ import { getImgUrl } from '../../utils/getImgUrl';
 import { useDispatch } from 'react-redux';
 import { addToCart } from '../../redux/features/cart/cartSlice';
 import { useFetchBookByIdQuery } from '../../redux/features/books/booksApi';
+import defaultBooks from '../../assets/dummydata';
 
 const SingleBook = () => {
     const {id} = useParams();
-    const {data: book, isLoading, isError} = useFetchBookByIdQuery(id);
+    const isFeaturedBook = id.startsWith('featured-');
+    const featuredBookId = isFeaturedBook ? id.slice('featured-'.length) : null;
+    const featuredBook = isFeaturedBook
+        ? defaultBooks.find((item) => String(item.id) === featuredBookId)
+        : undefined;
+    const {data: apiBook, isLoading, isError} = useFetchBookByIdQuery(id, {
+        skip: isFeaturedBook
+    });
+    const book = featuredBook || apiBook;
 
     const dispatch =  useDispatch();
 
@@ -19,6 +27,7 @@ const SingleBook = () => {
 
     if(isLoading) return <div>Loading...</div>
     if(isError) return <div>Error happending to load book info</div>
+    if(!book) return <div>Book not found</div>
   return (
     <div className="max-w-lg shadow-md p-5">
             <h1 className="text-2xl font-bold mb-6">{book.title}</h1>
@@ -26,7 +35,7 @@ const SingleBook = () => {
             <div className=''>
                 <div>
                     <img
-                        src={`${getImgUrl(book.coverImage)}`}
+                        src={book.coverImage ? getImgUrl(book.coverImage) : book.image}
                         alt={book.title}
                         className="mb-8"
                     />

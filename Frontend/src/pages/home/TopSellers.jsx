@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useState } from 'react'
 import BookCard from '../books/BookCard';
 
 // Import Swiper React components
@@ -12,6 +12,8 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/navigation';
 import { useFetchAllBooksQuery } from '../../redux/features/books/booksApi';
+import defaultBooks from '../../assets/dummydata';
+import { ourBestSellersStyles } from '../../assets/dummystyles';
 
 const categories = ["Choose a genre", "Business", "Fiction", "Horror", "Adventure"]
 
@@ -20,12 +22,16 @@ const TopSellers = () => {
     const [selectedCategory, setSelectedCategory] = useState("Choose a genre");
 
    const {data: books = []} = useFetchAllBooksQuery();
+   const sourceBooks = books.length > 0 ? books : defaultBooks;
   
-    const filteredBooks = selectedCategory === "Choose a genre" ? books : books.filter(book => book.category === selectedCategory.toLowerCase())
+   const filteredBooks = selectedCategory === "Choose a genre"
+       ? sourceBooks
+       : sourceBooks.filter((book) => book.category?.toLowerCase() === selectedCategory.toLowerCase())
 
-    return (
-        <div className='py-10'>
-            <h2 className='text-3xl font-semibold mb-6'>Top Sellers</h2>
+   return (
+       <div className={ourBestSellersStyles.section}>
+           <div className={ourBestSellersStyles.container}>
+           <h2 className={ourBestSellersStyles.title}>Top Sellers</h2>
             {/* category filtering */}
             <div className='mb-8 flex items-center'>
                 <select
@@ -78,6 +84,7 @@ const TopSellers = () => {
             </Swiper>
 
 
+            </div>
         </div>
     )
 }

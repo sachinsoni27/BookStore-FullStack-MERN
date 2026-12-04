@@ -9,7 +9,18 @@ require('dotenv').config()
 // middleware
 app.use(express.json());
 app.use(cors({
-    origin: ['http://localhost:5173', 'https://book-app-frontend-tau.vercel.app'],
+    origin: (origin, callback) => {
+        const isLocalDevelopmentOrigin =
+            process.env.NODE_ENV !== "production" &&
+            /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || "");
+        const isAllowedOrigin =
+            !origin ||
+            origin === "http://localhost:5173" ||
+            origin === "https://book-app-frontend-tau.vercel.app" ||
+            isLocalDevelopmentOrigin;
+
+        callback(null, isAllowedOrigin);
+    },
     credentials: true
 }))
 

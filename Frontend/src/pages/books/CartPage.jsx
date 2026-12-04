@@ -1,14 +1,13 @@
-import React from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { getImgUrl } from '../../utils/getImgUrl';
-import { clearCart, removeFromCart } from '../../redux/features/cart/cartSlice';
+import { clearCart, getCartItemId, getCartItemPrice, removeFromCart } from '../../redux/features/cart/cartSlice';
 
 const CartPage = () => {
     const cartItems = useSelector(state => state.cart.cartItems);
     const dispatch =  useDispatch()
 
-    const totalPrice =  cartItems.reduce((acc, item) => acc + item.newPrice, 0).toFixed(2);
+    const totalPrice = cartItems.reduce((acc, item) => acc + getCartItemPrice(item), 0).toFixed(2);
 
     const handleRemoveFromCart = (product) => {
         dispatch(removeFromCart(product))
@@ -42,11 +41,11 @@ const CartPage = () => {
                                     <ul role="list" className="-my-6 divide-y divide-gray-200">
                                         {
                                             cartItems.map((product) => (
-                                                <li key={product?._id} className="flex py-6">
+                                                <li key={getCartItemId(product)} className="flex py-6">
                                                     <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-md border border-gray-200">
                                                         <img
                                                             alt=""
-                                                            src={`${getImgUrl(product?.coverImage)}`}
+                                                            src={product?.coverImage ? getImgUrl(product.coverImage) : product?.image}
                                                             className="h-full w-full object-cover object-center"
                                                         />
                                                     </div>
@@ -57,7 +56,7 @@ const CartPage = () => {
                                                                 <h3>
                                                                     <Link to='/'>{product?.title}</Link>
                                                                 </h3>
-                                                                <p className="sm:ml-4">${product?.newPrice}</p>
+                                                                <p className="sm:ml-4">${getCartItemPrice(product).toFixed(2)}</p>
                                                             </div>
                                                             <p className="mt-1 text-sm text-gray-500 capitalize"><strong>Category: </strong>{product?.category}</p>
                                                         </div>
