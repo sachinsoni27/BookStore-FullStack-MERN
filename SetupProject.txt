@@ -1,0 +1,148 @@
+LOCAL PROJECT SETUP
+===================
+
+This guide covers a local development setup on Windows. The frontend and
+backend run as separate processes, so keep two terminals open. The repository
+uses the directory names Frontend/ and backend/; preserve this capitalization
+when running on a case-sensitive operating system.
+
+REQUIREMENTS
+------------
+- Node.js 18 or newer and npm.
+- A MongoDB database reachable from the development machine, such as a local
+  MongoDB server or an Atlas cluster with the machine's network access allowed.
+- A Firebase project with a registered web application.
+- Git, if the project is being cloned from its remote repository.
+
+1. GET THE PROJECT
+------------------
+Clone the repository using GitHub or GitHub Desktop, then open a terminal in
+the repository root. The root contains Frontend/, backend/, and these text
+documentation files. Do not run npm install from the repository root; install
+dependencies separately in each application directory.
+
+2. CONFIGURE FIREBASE
+---------------------
+Open Firebase Console and select the intended Firebase project. Register or
+select its web application, then copy the web app configuration fields into
+Frontend/.env.local. Use Frontend/.env.example as the exact variable-name
+template.
+
+From a Command Prompt terminal:
+
+    cd Frontend
+    copy .env.example .env.local
+
+From PowerShell, the copy command may also be written as:
+
+    Copy-Item .env.example .env.local
+
+Fill the values in .env.local for:
+
+    VITE_API_KEY
+    VITE_AUTH_DOMAIN
+    VITE_PROJECT_ID
+    VITE_STORAGE_BUCKET
+    VITE_MESSAGING_SENDER_ID
+    VITE_APP_ID
+    VITE_MEASUREMENT_ID
+
+In Firebase Authentication settings, enable the sign-in providers used by the
+application. Add localhost to Authentication's authorized domains if it is not
+already listed. Restrict the Firebase web API key to the appropriate APIs and
+web domains where practical.
+
+Important: Vite replaces VITE_* variables in the client bundle. These settings
+are public browser configuration, not private server secrets. Never put a
+Firebase service-account key, MongoDB password, JWT signing secret, or other
+server credential in Frontend/.env.local.
+
+3. INSTALL AND RUN THE FRONTEND
+-------------------------------
+In the first terminal, from the repository root:
+
+    cd Frontend
+    npm install
+    npm run dev
+
+Vite prints a local URL, normally http://localhost:5173. Open that URL in a
+browser. To check code style, the frontend also defines:
+
+    npm run lint
+
+To create a production frontend bundle, run:
+
+    npm run build
+
+4. CONFIGURE THE BACKEND
+------------------------
+Open a second terminal at the repository root and run:
+
+    cd backend
+    npm install
+
+Create backend/.env using your own MongoDB connection string and a newly
+generated JWT secret. Keep this file local; it is ignored by Git.
+
+    DB_URL=<your MongoDB connection string>
+    JWT_SECRET_KEY=<your newly generated random secret>
+    PORT=5000
+
+The connection string must grant this application access to the intended
+database. For MongoDB Atlas, verify the database user permissions and network
+access list. Do not reuse a secret that has been published in source control.
+
+5. START AND CHECK THE BACKEND
+-----------------------------
+With the terminal in backend/, start the development server:
+
+    npm run start:dev
+
+The API normally listens on http://localhost:5000. The root URL should respond
+with a server-running message after MongoDB connects. The book API is mounted
+under /api/books; order, authentication, and administrator APIs are mounted
+under /api/orders, /api/auth, and /api/admin.
+
+The frontend's local backend URL is currently configured in
+Frontend/src/utils/baseURL.js. If the backend uses another local port, update
+that setting to match. For production, configure the deployed backend URL and
+set Firebase and backend environment values in the hosting platforms; do not
+commit production .env files.
+
+6. RUN THE APPLICATION
+----------------------
+Keep both terminal processes running. Open the Vite URL in a browser. Use the
+Books page to browse and search. Sign in to use account-protected customer
+flows. Add a book to the cart, refresh to confirm local cart persistence, then
+continue to checkout. Administrator screens require a valid administrator
+session and the backend's authorization checks.
+
+ENVIRONMENT FILES AND GIT
+-------------------------
+Frontend/.env.local  Local Firebase web configuration; ignored by Git.
+Frontend/.env.example Variable-name template with blank values; safe to commit.
+backend/.env         MongoDB URL and JWT signing secret; ignored by Git.
+
+Never commit actual credentials. If a database password or signing secret was
+previously published, rotate it at the provider before relying on the new local
+configuration. Removing a file in a later commit does not erase its earlier
+Git history.
+
+TROUBLESHOOTING
+---------------
+Frontend cannot reach API (ERR_CONNECTION_REFUSED)
+    Confirm the backend terminal is running, MongoDB connects successfully,
+    and Frontend/src/utils/baseURL.js points to the correct port.
+
+Firebase initialization or sign-in fails
+    Check that Frontend/.env.local exists, its names match .env.example, the
+    values belong to the intended Firebase web app, the provider is enabled,
+    and localhost is an authorized domain. Restart Vite after changing env.
+
+MongoDB connection fails
+    Check DB_URL locally without sharing it, verify database user permissions,
+    network access, and that the database service is available.
+
+Port is already in use
+    Stop the other local process or configure a free backend PORT. If changing
+    the backend port, update the frontend API base URL to match.

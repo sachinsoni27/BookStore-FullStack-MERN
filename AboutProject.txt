@@ -1,0 +1,91 @@
+ABOUT THE BOOKSTORE PROJECT
+===========================
+
+PROJECT PURPOSE
+---------------
+The Bookstore is a full-stack web application that demonstrates the common
+customer and administrator workflows of an online bookstore. Customers can
+discover books, inspect details, maintain a cart, submit an order, and review
+their order history. Administrators can use protected dashboard pages to
+manage the catalog and view store statistics.
+
+PROJECT OWNER
+-------------
+Sachin Soni
+GitHub: https://github.com/sachinsoni27
+
+INTENDED USERS
+--------------
+Customers
+  Browse the collection, search by title or author, filter by category,
+  add books to a cart, check out, and view orders associated with their
+  account.
+
+Administrators
+  Sign in to protected tools for adding, editing, and deleting books, and
+  viewing dashboard data.
+
+CUSTOMER WORKFLOW
+-----------------
+1. The home page presents selected books and navigation into the catalog.
+2. The catalog can be searched and filtered by category.
+3. A book detail page presents descriptive information and an add-to-cart
+   action.
+4. The cart displays selected items and a subtotal. Cart data is stored in
+   browser local storage so a page reload does not clear it.
+5. The checkout form collects delivery and contact details and submits an
+   order to the backend.
+6. The orders page retrieves order history for the signed-in user.
+
+ADMINISTRATOR WORKFLOW
+----------------------
+Administrators use protected routes to reach dashboard pages. These pages
+provide book management forms and statistics supplied by the backend. Access
+checks are implemented in the frontend route layer and backend middleware;
+authorization must always be enforced by the server, not just by hiding UI.
+
+TECHNOLOGY STACK
+----------------
+Browser application
+  React 18, Vite, React Router, Redux Toolkit, RTK Query, and Tailwind CSS.
+  React Icons, Swiper, Chart.js, and SweetAlert2 support interface features.
+
+Backend API
+  Node.js, Express, Mongoose, JSON Web Tokens, and bcrypt.
+
+Data and identity
+  MongoDB stores books, users, and orders. Firebase Authentication provides
+  browser-side user sign-in. Backend JWT middleware protects administrator
+  operations.
+
+ARCHITECTURE
+------------
+The frontend and backend are separate applications with separate package
+manifests. The frontend renders pages and calls JSON endpoints under /api.
+Express routes forward requests to controllers, and Mongoose models validate
+and persist data in MongoDB. Firebase client configuration is read from Vite
+environment variables. Backend-only secrets are loaded from backend/.env.
+
+FEATURE AREAS
+-------------
+Catalog
+  Book listing, search, category filtering, details, and administrator CRUD.
+
+Cart and checkout
+  Client-side cart state, local persistence, totals, delivery form validation,
+  and order submission.
+
+Accounts and orders
+  Firebase user authentication, private routes, order history, and protected
+  administrator access.
+
+Dashboard
+  Administrative book management and reporting views.
+
+DEVELOPMENT NOTES
+-----------------
+Local setup instructions are in SetupProject.txt. A source folder guide is in
+SRC.txt. The frontend normally uses http://localhost:5173 and the backend
+normally uses http://localhost:5000. Production deployments must configure the
+frontend API base URL for the deployed backend and set environment variables
+in the hosting platform's secret/configuration settings.

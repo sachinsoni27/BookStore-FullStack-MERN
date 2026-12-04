@@ -1,0 +1,126 @@
+SOURCE CODE GUIDE
+=================
+
+This guide describes the main source folders and how a browser request travels
+through the application. For local startup instructions, see SetupProject.txt.
+
+APPLICATION ENTRY POINTS
+------------------------
+Frontend/src/main.jsx
+    Creates the React root, installs the Redux Provider, and mounts the router.
+
+Frontend/src/App.jsx
+    Provides the shared application shell and renders the selected route.
+
+Frontend/src/routers/router.jsx
+    Maps URL paths to page components and applies private/admin route wrappers.
+
+backend/index.js
+    Loads environment configuration, creates the Express application, enables
+    JSON and CORS middleware, connects to MongoDB, mounts API routes, and starts
+    the HTTP listener.
+
+FRONTEND SOURCE
+---------------
+Frontend/src/components/
+    Reusable interface pieces, including navigation, footer, login, and
+    registration forms. Components are composed into the page-level screens.
+
+Frontend/src/context/
+    Authentication context shared by components that need the current user or
+    authentication operations.
+
+Frontend/src/firebase/
+    Initializes the Firebase browser application and exports Firebase Auth.
+    Configuration is read from Vite VITE_* environment variables.
+
+Frontend/src/pages/books/
+    Customer book and order workflows:
+    - BooksPage.jsx displays and filters the catalog.
+    - BookCard.jsx renders a reusable book summary and cart action.
+    - SingleBook.jsx displays one book's details.
+    - CartPage.jsx shows cart contents, item removal, and subtotal.
+    - CheckoutPage.jsx validates delivery details and submits orders.
+    - OrderPage.jsx displays the signed-in user's order history.
+
+Frontend/src/pages/home/
+    Home page sections, including the hero banner, recommendations, top sellers,
+    informational content, and contact information.
+
+Frontend/src/pages/dashboard/
+    Administrator dashboard, book creation/editing/management, user views, and
+    data visualizations.
+
+Frontend/src/redux/
+    Configures the Redux store, cart reducer, and RTK Query services for books
+    and orders. Cart contents are persisted to browser local storage.
+
+Frontend/src/routers/
+    Defines public routes and wrappers that require user or administrator
+    authorization.
+
+Frontend/src/utils/
+    Shared helpers, including the backend base URL and book image resolution.
+
+Frontend/src/assets/
+    Image assets, local demonstration book data, and style/class collections.
+
+BACKEND SOURCE
+--------------
+backend/src/books/
+    book.model.js defines the MongoDB book document shape. book.route.js maps
+    HTTP methods and paths to controller functions. book.controller.js handles
+    listing, retrieval, creation, editing, and deletion.
+
+backend/src/orders/
+    order.model.js defines order and item data. order.route.js exposes order
+    creation and email-based order history. order.controller.js validates and
+    saves orders and retrieves existing orders.
+
+backend/src/users/
+    User model and authentication-related routes.
+
+backend/src/middleware/
+    Middleware for checking administrator authorization before protected API
+    operations.
+
+backend/src/stats/
+    Administrator statistics and summary endpoints.
+
+REQUEST FLOW
+------------
+1. A page or Redux API service makes an HTTP request to the configured backend
+   base URL.
+2. Express receives the request and applies JSON parsing and CORS rules.
+3. The route module selects the matching controller. Protected routes also run
+   authorization middleware.
+4. Controllers validate request data and call Mongoose models.
+5. MongoDB stores or returns documents; the controller sends a JSON response.
+6. RTK Query updates frontend request state and the page renders the result.
+
+API ROUTE GROUPS
+----------------
+/api/books
+    GET /             List books.
+    GET /:id          Retrieve one book by MongoDB ID.
+    POST /create-book Create a book; administrator authorization is required.
+    PUT /edit/:id     Update a book; administrator authorization is required.
+    DELETE /:id       Delete a book; administrator authorization is required.
+
+/api/orders
+    POST /            Create an order.
+    GET /email/:email Retrieve order history for an email address.
+
+/api/auth
+    User and administrator authentication routes are defined in the users
+    route module.
+
+/api/admin
+    Administrator dashboard statistics routes.
+
+CONFIGURATION BOUNDARIES
+------------------------
+Frontend settings use VITE_* variables from Frontend/.env.local. Vite embeds
+those values in client code, so only public browser settings belong there.
+MongoDB connection strings and JWT signing secrets belong in backend/.env.
+Never put backend secrets in Frontend/src or commit local environment files.
