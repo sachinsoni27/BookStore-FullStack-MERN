@@ -19,11 +19,13 @@ INTENDED USERS
 Customers
   Browse the collection, search by title or author, filter by category,
   add books to a cart, check out, and view orders associated with their
-  account.
+  account. Customers may register themselves or receive a customer account
+  created by an administrator.
 
 Administrators
   Sign in to protected tools for adding, editing, and deleting books, and
-  viewing dashboard data.
+  viewing dashboard data. They can also create Firebase customer accounts and
+  send a password setup email.
 
 CUSTOMER WORKFLOW
 -----------------
@@ -40,9 +42,12 @@ CUSTOMER WORKFLOW
 ADMINISTRATOR WORKFLOW
 ----------------------
 Administrators use protected routes to reach dashboard pages. These pages
-provide book management forms and statistics supplied by the backend. Access
-checks are implemented in the frontend route layer and backend middleware;
-authorization must always be enforced by the server, not just by hiding UI.
+provide book management forms, customer account creation, and statistics
+supplied by the backend. Customer creation requires a server-side Firebase
+Admin SDK identity and sends the customer a Firebase password setup email.
+Access checks are implemented in the frontend route layer and backend
+middleware; authorization must always be enforced by the server, not just by
+hiding UI.
 
 TECHNOLOGY STACK
 ----------------
@@ -54,9 +59,10 @@ Backend API
   Node.js, Express, Mongoose, JSON Web Tokens, and bcrypt.
 
 Data and identity
-  MongoDB stores books, users, and orders. Firebase Authentication provides
-  browser-side user sign-in. Backend JWT middleware protects administrator
-  operations.
+  MongoDB stores books, orders, and administrator credentials. Firebase
+  Authentication provides customer sign-in; Firebase Admin SDK lets protected
+  backend routes create customer accounts. Backend JWT middleware protects
+  administrator operations.
 
 ARCHITECTURE
 ------------
@@ -76,8 +82,9 @@ Cart and checkout
   and order submission.
 
 Accounts and orders
-  Firebase user authentication, private routes, order history, and protected
-  administrator access.
+  Firebase customer registration and sign-in, administrator-created customer
+  accounts, password setup emails, private routes, order history, and
+  protected administrator access.
 
 Dashboard
   Administrative book management and reporting views.

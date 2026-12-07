@@ -56,6 +56,11 @@ const orderSchema = new mongoose.Schema({
         }
     ],
     items: [orderItemSchema],
+    status: {
+        type: String,
+        enum: ['processing', 'shipped', 'delivered', 'cancelled'],
+        default: 'processing',
+    },
     totalPrice: {
         type: Number,
         required: true,

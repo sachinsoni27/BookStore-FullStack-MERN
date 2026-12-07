@@ -1,148 +1,424 @@
 LOCAL PROJECT SETUP
 ===================
 
-This guide covers a local development setup on Windows. The frontend and
-backend run as separate processes, so keep two terminals open. The repository
-uses the directory names Frontend/ and backend/; preserve this capitalization
-when running on a case-sensitive operating system.
+This guide explains how to prepare and run the bookstore application locally
+on Windows. The frontend and backend are separate processes with separate
+package manifests. Keep both terminals open during development.
 
-REQUIREMENTS
-------------
-- Node.js 18 or newer and npm.
-- A MongoDB database reachable from the development machine, such as a local
-  MongoDB server or an Atlas cluster with the machine's network access allowed.
-- A Firebase project with a registered web application.
-- Git, if the project is being cloned from its remote repository.
+REPOSITORY LAYOUT
+-----------------
+From the repository root, the main application directories are:
+
+    Frontend/    React and Vite browser application
+    backend/     Express API and MongoDB application
+
+Documentation files are in the repository root. The root package manifest is
+not the frontend or backend package manifest. Install application dependencies
+from the corresponding application directory.
+
+PREREQUISITES
+-------------
+- Windows 10 or later.
+- Node.js 22 or later and npm. The backend's Firebase Admin SDK requires
+  Node.js 22; Vite 5 alone supports older Node.js releases.
+- A MongoDB instance accessible to the backend:
+  - a local MongoDB server, or
+  - a MongoDB Atlas database with an authorized database user and network.
+- A Firebase project with a registered web application for customer
+  authentication.
+- A terminal such as PowerShell or Windows Terminal.
+- Git, if cloning the project from its remote repository.
+
+Check the installed runtime:
+
+    node --version
+    npm --version
 
 1. GET THE PROJECT
 ------------------
-Clone the repository using GitHub or GitHub Desktop, then open a terminal in
-the repository root. The root contains Frontend/, backend/, and these text
-documentation files. Do not run npm install from the repository root; install
-dependencies separately in each application directory.
+Clone the repository using Git or GitHub Desktop. Open PowerShell in the
+repository root. For this workspace, the root path is:
 
-2. CONFIGURE FIREBASE
----------------------
-Open Firebase Console and select the intended Firebase project. Register or
-select its web application, then copy the web app configuration fields into
-Frontend/.env.local. Use Frontend/.env.example as the exact variable-name
-template.
+    D:\BookStore
 
-From a Command Prompt terminal:
+If the repository is already present, move to the root:
 
-    cd Frontend
-    copy .env.example .env.local
+    Set-Location D:\BookStore
 
-From PowerShell, the copy command may also be written as:
+2. CONFIGURE FIREBASE CUSTOMER AUTHENTICATION
+----------------------------------------------
+Create or select a Firebase project in Firebase Console. Register a web app
+and copy its browser configuration into a local file based on
+Frontend/.env.example.
 
+In PowerShell:
+
+    Set-Location D:\BookStore\Frontend
     Copy-Item .env.example .env.local
+    notepad .env.local
 
-Fill the values in .env.local for:
+Provide values for these variable names:
 
-    VITE_API_KEY
-    VITE_AUTH_DOMAIN
-    VITE_PROJECT_ID
-    VITE_STORAGE_BUCKET
-    VITE_MESSAGING_SENDER_ID
-    VITE_APP_ID
-    VITE_MEASUREMENT_ID
+    VITE_API_KEY=
+    VITE_AUTH_DOMAIN=
+    VITE_PROJECT_ID=
+    VITE_STORAGE_BUCKET=
+    VITE_MESSAGING_SENDER_ID=
+    VITE_APP_ID=
+    VITE_MEASUREMENT_ID=
 
-In Firebase Authentication settings, enable the sign-in providers used by the
-application. Add localhost to Authentication's authorized domains if it is not
-already listed. Restrict the Firebase web API key to the appropriate APIs and
-web domains where practical.
+These settings initialize the Firebase browser client. In Firebase Console:
 
-Important: Vite replaces VITE_* variables in the client bundle. These settings
-are public browser configuration, not private server secrets. Never put a
-Firebase service-account key, MongoDB password, JWT signing secret, or other
-server credential in Frontend/.env.local.
+1. Enable the authentication providers the application is expected to use.
+2. Add localhost to the authorized domains for local development.
+3. Configure the password-reset email template for customer account setup.
+4. Review Firebase API key restrictions and project security rules.
+5. Use the intended project rather than a production project for experiments.
 
-3. INSTALL AND RUN THE FRONTEND
--------------------------------
-In the first terminal, from the repository root:
+Vite makes VITE_* values available in browser code. They are public client
+configuration and must not contain a service-account key, private key, MongoDB
+password, JWT secret, or other server credential. Restart the Vite process
+after changing environment values.
 
-    cd Frontend
-    npm install
-    npm run dev
+3. INSTALL FRONTEND DEPENDENCIES
+--------------------------------
+In a PowerShell terminal:
 
-Vite prints a local URL, normally http://localhost:5173. Open that URL in a
-browser. To check code style, the frontend also defines:
-
-    npm run lint
-
-To create a production frontend bundle, run:
-
-    npm run build
-
-4. CONFIGURE THE BACKEND
-------------------------
-Open a second terminal at the repository root and run:
-
-    cd backend
+    Set-Location D:\BookStore\Frontend
     npm install
 
-Create backend/.env using your own MongoDB connection string and a newly
-generated JWT secret. Keep this file local; it is ignored by Git.
+The frontend manifest defines the following common commands:
 
-    DB_URL=<your MongoDB connection string>
-    JWT_SECRET_KEY=<your newly generated random secret>
-    PORT=5000
+    npm run dev       Start the Vite development server.
+    npm run lint      Run ESLint across the frontend source.
+    npm run build     Create the optimized production bundle in dist/.
+    npm run preview   Serve the most recent production build locally.
 
-The connection string must grant this application access to the intended
-database. For MongoDB Atlas, verify the database user permissions and network
-access list. Do not reuse a secret that has been published in source control.
+4. CONFIGURE THE BACKEND AND MONGODB
+------------------------------------
+Open a second PowerShell terminal. Install backend dependencies:
 
-5. START AND CHECK THE BACKEND
------------------------------
-With the terminal in backend/, start the development server:
+    Set-Location D:\BookStore\backend
+    npm install
 
+Create backend/.env locally and enter values for:
+
+    DB_URL=<MongoDB connection string>
+    JWT_SECRET_KEY=<long random server-only secret>
+    FIREBASE_PROJECT_ID=<same project ID as VITE_PROJECT_ID>
+    GOOGLE_APPLICATION_CREDENTIALS=C:/Users/<your-user>/secrets/bookstore-admin.json
+
+The backend loads this file with dotenv. Do not commit it. The DB_URL should
+identify the intended database and use a database account with only the
+permissions required by the application. For MongoDB Atlas, configure both
+the database user and network access. Do not paste credentials into chat,
+source files, or public issue trackers.
+
+The admin dashboard's Create customer account feature uses Firebase Admin SDK.
+Set FIREBASE_PROJECT_ID to the same Firebase project used by the frontend.
+For local development, create a service account key for that project, store
+the JSON file outside the repository, and set
+GOOGLE_APPLICATION_CREDENTIALS to its absolute path. Grant the service
+account the Firebase Authentication permissions needed to create users.
+In hosted environments, prefer the platform's Application Default Credentials
+or workload identity instead of a long-lived key file.
+
+The password setup message is sent by Firebase Authentication after account
+creation. Enable Email/Password sign-in and configure the password-reset email
+template and authorized domains in Firebase Console. The backend creates a
+customer with a random password that it never returns; the customer must use
+the email link to choose a password before signing in. The account-creation
+endpoint returns an explicit configuration error if Firebase Admin SDK is not
+configured.
+
+The backend defaults to port 5000. In the current backend/index.js, PORT is
+read before dotenv loads backend/.env, so setting PORT only in that file will
+not change the listener. To use another port in a local PowerShell session,
+set it before starting the backend:
+
+    $env:PORT = '5001'
+
+Remove the temporary setting when finished:
+
+    Remove-Item Env:\PORT
+
+Generate a random JWT secret locally with Node.js:
+
+    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+Copy the output into JWT_SECRET_KEY in backend/.env. This value signs the
+administrator login token and must stay on the backend.
+
+5. OPTIONAL: SEED AN ADMINISTRATOR AND SAMPLE BOOKS
+---------------------------------------------------
+The backend includes backend/seed.js. It upserts the sample catalog and
+administrator account. It also creates a demo reader account if one does not
+already exist. The script intentionally requires explicit confirmation and a
+password:
+
+    SEED_CONFIRM=YES
+    DB_URL=<database connection string>
+    ADMIN_SEED_PASSWORD=<new administrator password>
+
+The script refuses to seed a remote database unless ALLOW_REMOTE_SEED=YES is
+also explicitly set. This guard exists to reduce the chance of accidentally
+modifying a shared database.
+
+PowerShell example for a local database:
+
+    Set-Location D:\BookStore\backend
+    $env:SEED_CONFIRM = 'YES'
+    $env:ADMIN_SEED_PASSWORD = '<choose-a-strong-password>'
+    npm run seed
+    Remove-Item Env:\SEED_CONFIRM
+    Remove-Item Env:\ADMIN_SEED_PASSWORD
+
+DB_URL is normally loaded from backend/.env. If the database is remote, do
+not set ALLOW_REMOTE_SEED casually: verify the host and database name first,
+take any required backup, and explicitly decide whether sample records should
+be upserted. Running the seed script updates the password for the seeded
+administrator username and updates sample book records with matching titles.
+It is not a read-only command.
+
+The seeded administrator username is admin@gmail.com; use the password you
+provided through ADMIN_SEED_PASSWORD. Do not assume a default password.
+
+6. START THE BACKEND
+--------------------
+In the backend terminal:
+
+    Set-Location D:\BookStore\backend
     npm run start:dev
 
-The API normally listens on http://localhost:5000. The root URL should respond
-with a server-running message after MongoDB connects. The book API is mounted
-under /api/books; order, authentication, and administrator APIs are mounted
-under /api/orders, /api/auth, and /api/admin.
+The development command uses nodemon to restart the server when watched
+backend files change. The normal API port is 5000. To override it, set PORT
+in the process environment before starting the backend; see the preceding
+configuration note. After MongoDB connects, the root endpoint responds with a
+server-running message:
 
-The frontend's local backend URL is currently configured in
-Frontend/src/utils/baseURL.js. If the backend uses another local port, update
-that setting to match. For production, configure the deployed backend URL and
-set Firebase and backend environment values in the hosting platforms; do not
-commit production .env files.
+    http://localhost:5000/
 
-6. RUN THE APPLICATION
+Startup output should indicate that Express is listening and that the MongoDB
+connection succeeded. If MongoDB fails to connect, resolve that before
+expecting API-backed screens to load.
+
+7. START THE FRONTEND
+---------------------
+In a separate terminal:
+
+    Set-Location D:\BookStore\Frontend
+    npm run dev
+
+Vite normally prints a URL similar to:
+
+    http://localhost:5173/
+
+Open the printed URL in a browser. Keep both the frontend and backend
+terminals running. The frontend API helper is
+Frontend/src/utils/baseURL.js and currently points to the local backend. If
+the backend port changes, keep the frontend URL and backend PORT in sync.
+
+8. FIRST-RUN SMOKE CHECK
+------------------------
+After both servers are running:
+
+1. Open the storefront and confirm the home page renders.
+2. Open Books and verify the catalog request succeeds.
+3. Open a book detail page.
+4. Add an item to the cart and refresh the browser. Cart contents are stored
+   in localStorage for that browser.
+5. Register or sign in with Firebase before using private customer routes.
+6. Submit a contact message and verify the confirmation shown by the contact
+   form.
+7. Use the newsletter form to add a test address. It is stored in MongoDB;
+   this project does not send newsletter campaigns.
+8. Sign in to /admin with the seeded administrator account.
+9. Open the dashboard and check the book management, orders, user feedback,
+   and settings routes.
+10. Open Create customer account, use a controlled test email address, and
+    verify that the customer receives a password setup email and can then sign
+    in at /login.
+
+Do not use a real customer's personal information when testing. Use a
+controlled test address and remove test records if they are no longer needed.
+
+ADMINISTRATOR AUTHENTICATION
+----------------------------
+Customer sign-in and administrator sign-in are separate:
+
+Customer account
+    Firebase Authentication handles registration and sign-in in the browser.
+    Firebase configuration belongs in Frontend/.env.local.
+
+Administrator account
+    The /admin form sends a username and password to POST /api/auth/admin.
+    The backend checks the stored password hash and returns a JWT that expires
+    after one hour. Protected API calls send that token in the Authorization
+    header as a Bearer token.
+
+Admin-created customer account
+    The protected dashboard form posts a customer's name and email to
+    POST /api/admin/users. The backend creates a customer in the configured
+    Firebase project; the browser then requests a Firebase password-reset
+    email. This does not create another administrator account.
+
+The frontend route guard improves navigation but is not the security
+boundary. The backend's verifyAdminToken middleware must authorize protected
+requests. Do not expose JWT_SECRET_KEY to the frontend.
+
+ENVIRONMENT FILES
+-----------------
+Frontend/.env.local
+    Local Firebase web configuration. Keep local and do not commit.
+
+Frontend/.env.example
+    Blank variable-name template for the browser Firebase configuration.
+
+backend/.env
+    Local MongoDB URL, JWT signing secret, Firebase project ID, and
+    GOOGLE_APPLICATION_CREDENTIALS path. Keep private and do not commit.
+    The referenced service-account JSON file must also remain outside Git.
+    PORT must currently be set in the process environment or hosting
+    configuration because the entry point reads it before dotenv loads.
+
+SEED_CONFIRM, ADMIN_SEED_PASSWORD, ALLOW_REMOTE_SEED
+    Explicit seed-operation controls. Prefer process-local environment values
+    for one-time seed runs and remove them from the shell afterward.
+
+GIT AND SECRET HYGIENE
 ----------------------
-Keep both terminal processes running. Open the Vite URL in a browser. Use the
-Books page to browse and search. Sign in to use account-protected customer
-flows. Add a book to the cart, refresh to confirm local cart persistence, then
-continue to checkout. Administrator screens require a valid administrator
-session and the backend's authorization checks.
+- Review git status before committing configuration changes.
+- Never commit .env, .env.local, service-account JSON, private keys, or live
+  database credentials.
+- Rotate any secret that has been published, even if the file was later
+  removed from the current branch.
+- Do not place server secrets in a VITE_* variable; all VITE_* values can be
+  included in the browser bundle.
+- Use a separate development database when experimenting with seed data.
 
-ENVIRONMENT FILES AND GIT
--------------------------
-Frontend/.env.local  Local Firebase web configuration; ignored by Git.
-Frontend/.env.example Variable-name template with blank values; safe to commit.
-backend/.env         MongoDB URL and JWT signing secret; ignored by Git.
+BUILD AND QUALITY COMMANDS
+--------------------------
+Frontend lint:
 
-Never commit actual credentials. If a database password or signing secret was
-previously published, rotate it at the provider before relying on the new local
-configuration. Removing a file in a later commit does not erase its earlier
-Git history.
+    Set-Location D:\BookStore\Frontend
+    npm run lint
+
+Frontend production build:
+
+    Set-Location D:\BookStore\Frontend
+    npm run build
+
+Frontend preview:
+
+    npm run preview
+
+Backend development:
+
+    Set-Location D:\BookStore\backend
+    npm run start:dev
+
+Backend production-style start:
+
+    npm start
+
+Backend seed (writes/upserts data; read the warning above first):
+
+    npm run seed
+
+The backend package currently does not define an automated test script.
+Check the package manifests when scripts or dependencies change.
+
+DEPLOYMENT NOTES
+----------------
+The frontend and backend are separate deployable applications. A deployment
+must provide the correct frontend API base URL, Firebase browser settings,
+MongoDB connection string, JWT secret, and backend CORS configuration.
+
+Frontend API URL
+    Frontend/src/utils/baseURL.js currently returns the local development API
+    URL. Update this for a deployed backend or replace it with an explicitly
+    configured public frontend environment value.
+
+CORS
+    backend/index.js allows the configured production frontend origin and
+    local development origins. Add any intended production frontend origin to
+    the backend allowlist; do not allow arbitrary origins with credentials.
+
+Persistent files
+    The current book API does not upload arbitrary image files to the backend.
+    The browser submits the selected filename and the frontend resolves cover
+    names against its bundled assets. A future deployment requiring uploads
+    needs an explicit persistent storage design.
+
+Newsletter
+    Subscription addresses are stored in MongoDB. To send campaigns, configure
+    an email delivery provider and implement its server-side integration.
+    Never put provider credentials in frontend code.
 
 TROUBLESHOOTING
 ---------------
-Frontend cannot reach API (ERR_CONNECTION_REFUSED)
-    Confirm the backend terminal is running, MongoDB connects successfully,
-    and Frontend/src/utils/baseURL.js points to the correct port.
+Frontend displays a network error or ERR_CONNECTION_REFUSED
+    Confirm the backend process is running. Check the URL and port in
+    Frontend/src/utils/baseURL.js and the PORT in the backend process
+    environment. Test the API root in a browser or with curl, then review the
+    backend terminal output.
+
+The API starts but database-backed pages fail
+    Confirm DB_URL is present, MongoDB is available, and the database user has
+    permission to read and write the target database. Check backend startup
+    output. Do not share the connection string while requesting help.
 
 Firebase initialization or sign-in fails
-    Check that Frontend/.env.local exists, its names match .env.example, the
-    values belong to the intended Firebase web app, the provider is enabled,
-    and localhost is an authorized domain. Restart Vite after changing env.
+    Check Frontend/.env.local, variable names, Firebase project values,
+    enabled sign-in providers, and localhost in authorized domains. Restart
+    Vite after changing the file.
 
-MongoDB connection fails
-    Check DB_URL locally without sharing it, verify database user permissions,
-    network access, and that the database service is available.
+Administrator login is rejected
+    Confirm an administrator user exists, the username is correct, and the
+    password matches ADMIN_SEED_PASSWORD used by the seed operation. Check
+    JWT_SECRET_KEY and backend logs. A seeded admin password is stored as a
+    bcrypt hash, not plaintext.
+
+Admin cannot create a customer account
+    Confirm FIREBASE_PROJECT_ID matches Frontend/.env.local's
+    VITE_PROJECT_ID, GOOGLE_APPLICATION_CREDENTIALS points to a valid service
+    account file outside the repository, and that identity has Firebase
+    Authentication user-management permissions. The endpoint requires a valid
+    administrator Bearer token.
+
+Customer password setup email is not received
+    Check Firebase Console's password-reset email template, Email/Password
+    sign-in provider, and authorized domains. The account may already exist;
+    use Resend setup email in the admin form rather than creating it again.
+
+Protected admin page returns 401 or 403
+    Sign in again at /admin. The token expires after one hour. Verify that
+    the request includes Authorization: Bearer <token> and that the token's
+    role is admin.
+
+Contact feedback does not appear
+    Submit the public contact form successfully, sign in as an administrator,
+    open Dashboard > User feedback, and check that the backend is connected.
+    The admin list endpoint is protected by administrator-token middleware.
+
+Newsletter submission appears successful but no email arrives
+    The current endpoint records the email subscription only. It does not send
+    an email or trigger an external campaign service.
+
+Book cover is broken after adding a book
+    The Add Book screen currently saves the chosen filename, not the file
+    contents. The cover name must match a bundled image in
+    Frontend/src/assets/books. Arbitrary uploads are not currently persisted.
+
+Decimal price cannot be submitted
+    The current number inputs do not set a fractional step, so the browser may
+    enforce a step of 1. Use whole numbers or update the input configuration
+    to support the desired currency precision.
 
 Port is already in use
-    Stop the other local process or configure a free backend PORT. If changing
-    the backend port, update the frontend API base URL to match.
+    Stop the specifically identified development process or choose a free
+    backend PORT, then update the frontend API URL to match. Do not terminate
+    processes by broad process-name matching.
+
+For source ownership and API routes, see SRC.txt. For product purpose and
+high-level workflows, see AboutProject.txt.

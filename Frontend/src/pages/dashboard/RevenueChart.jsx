@@ -1,25 +1,29 @@
-// src/components/RevenueChart.jsx
-import React from 'react';
+/* eslint-disable react/prop-types */
 import { Bar } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js';
 
-// Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
-const RevenueChart = () => {
-
-
-
-
-  const revenueData = [500, 700, 800, 600, 750, 900, 650, 870, 960, 1020, 1100, 1150];;
+const RevenueChart = ({ monthlySales = [] }) => {
+  const year = new Date().getFullYear();
+  const ordersByMonth = new Map(
+    monthlySales.map((month) => [month._id, Number(month.totalOrders) || 0])
+  );
+  const monthLabels = Array.from({ length: 12 }, (_, index) =>
+    new Intl.DateTimeFormat(undefined, { month: 'short' }).format(new Date(year, index, 1))
+  );
+  const orderCounts = Array.from({ length: 12 }, (_, index) => {
+    const monthKey = `${year}-${String(index + 1).padStart(2, '0')}`;
+    return ordersByMonth.get(monthKey) || 0;
+  });
 
   const data = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    labels: monthLabels,
     datasets: [
       {
-        label: 'Revenue (USD)',
-        data: revenueData,
-        backgroundColor: 'rgba(34, 197, 94, 0.7)', 
+        label: 'Orders',
+        data: orderCounts,
+        backgroundColor: 'rgba(34, 197, 94, 0.7)',
         borderColor: 'rgba(34, 197, 94, 1)',
         borderWidth: 1,
       },
@@ -34,21 +38,24 @@ const RevenueChart = () => {
       },
       title: {
         display: true,
-        text: 'Monthly Revenue',
+        text: `Orders per month (${year})`,
       },
     },
     scales: {
       y: {
         beginAtZero: true,
+        ticks: {
+          precision: 0,
+        },
       },
     },
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto p-4 bg-white shadow-lg rounded-lg">
-      <h2 className="text-center text-2xl font-bold text-gray-800 mb-4">Monthly Revenue</h2>
-      <div className='hidden md:block'>
-      <Bar data={data} options={options} className='' />
+    <div className="mx-auto w-full min-w-0 max-w-3xl rounded-lg bg-white p-4 shadow-lg">
+      <h2 className="mb-4 text-center text-xl font-bold text-gray-800 sm:text-2xl">Orders per month</h2>
+      <div className="relative h-64 w-full sm:h-80">
+        <Bar data={data} options={options} />
       </div>
     </div>
   );

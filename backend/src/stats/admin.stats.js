@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const express = require('express');
 const Order = require('../orders/order.model');
 const Book = require('../books/book.model');
+const Activity = require('../models/activity.model');
 const verifyAdminToken = require('../middleware/verifyAdminToken');
 const router = express.Router();
 
@@ -34,6 +35,43 @@ router.get("/", verifyAdminToken, async (req, res) => {
         // 5. Total number of books
         const totalBooks = await Book.countDocuments();
 
+        const ordersToFulfill = await Order.countDocuments({
+            $or: [
+                { status: { $in: ['processing', 'shipped'] } },
+                { status: { $exists: false } },
+            ],
+        });
+
+        const pageViewsLast24Hours = await Activity.countDocuments({
+            action: 'page.view',
+            createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+        });
+
+        const topCustomers = await Order.aggregate([
+            { $match: { status: { $ne: 'cancelled' } } },
+            {
+                $group: {
+                    _id: '$email',
+                    name: { $first: '$name' },
+                    totalOrders: { $sum: 1 },
+                    totalSpent: { $sum: '$totalPrice' },
+                    averageOrderValue: { $avg: '$totalPrice' },
+                },
+            },
+            { $sort: { averageOrderValue: -1, totalSpent: -1 } },
+            { $limit: 8 },
+        ]);
+
+        const ordersByStatus = await Order.aggregate([
+            {
+                $group: {
+                    _id: { $ifNull: ['$status', 'processing'] },
+                    count: { $sum: 1 },
+                },
+            },
+            { $sort: { _id: 1 } },
+        ]);
+
         // 6. Monthly sales (group by month and sum total sales for each month)
         const monthlySales = await Order.aggregate([
             {
@@ -51,6 +89,10 @@ router.get("/", verifyAdminToken, async (req, res) => {
             totalSales: totalSales[0]?.totalSales || 0,
             trendingBooks,
             totalBooks,
+            ordersToFulfill,
+            pageViewsLast24Hours,
+            topCustomers,
+            ordersByStatus,
             monthlySales, });
       
     } catch (error) {

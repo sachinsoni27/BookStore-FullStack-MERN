@@ -20,6 +20,10 @@ import AboutPage from "../pages/home/AboutPage";
 import BooksPage from "../pages/books/BooksPage";
 import ContactPage from "../pages/home/ContactPage";
 import SavedBooksPage from "../pages/books/SavedBooksPage";
+import ManageOrders from "../pages/dashboard/orders/ManageOrders";
+import AdminSettings from "../pages/dashboard/settings/AdminSettings";
+import FeedbackInbox from "../pages/dashboard/feedback/FeedbackInbox";
+import CreateCustomer from "../pages/dashboard/users/CreateCustomer";
 
 const router = createBrowserRouter([
     {
@@ -107,6 +111,30 @@ const router = createBrowserRouter([
           path: "manage-books",
           element: <AdminRoute>
             <ManageBooks/>
+          </AdminRoute>
+        },
+        {
+          path: "orders",
+          element: <AdminRoute>
+            <ManageOrders />
+          </AdminRoute>
+        },
+        {
+          path: "settings",
+          element: <AdminRoute>
+            <AdminSettings />
+          </AdminRoute>
+        },
+        {
+          path: "feedback",
+          element: <AdminRoute>
+            <FeedbackInbox />
+          </AdminRoute>
+        },
+        {
+          path: "users/create",
+          element: <AdminRoute>
+            <CreateCustomer />
           </AdminRoute>
         }
       ]

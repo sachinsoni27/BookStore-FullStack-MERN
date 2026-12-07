@@ -2,6 +2,7 @@ const express =  require('express');
 const User = require('./user.model');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
+const verifyAdminToken = require('../middleware/verifyAdminToken');
 
 const router =  express.Router();
 
@@ -39,5 +40,35 @@ router.post("/admin", async (req, res) => {
        res.status(500).send({message: "Failed to login as admin"})
     }
 })
+
+router.patch('/admin/password', verifyAdminToken, async (req, res) => {
+    const { currentPassword, newPassword } = req.body || {};
+
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+        return res.status(400).json({ message: 'Current and new passwords are required.' });
+    }
+    if (newPassword.length < 8 || newPassword.length > 128) {
+        return res.status(400).json({ message: 'New password must be between 8 and 128 characters.' });
+    }
+
+    try {
+        const admin = await User.findById(req.user.id);
+        if (!admin || admin.role !== 'admin') {
+            return res.status(404).json({ message: 'Admin account not found.' });
+        }
+
+        const passwordMatches = await bcrypt.compare(currentPassword, admin.password);
+        if (!passwordMatches) {
+            return res.status(401).json({ message: 'Current password is incorrect.' });
+        }
+
+        admin.password = newPassword;
+        await admin.save();
+        res.status(200).json({ message: 'Admin password updated successfully.' });
+    } catch (error) {
+        console.error('Failed to update admin password', error);
+        res.status(500).json({ message: 'Failed to update admin password.' });
+    }
+});
 
 module.exports = router;

@@ -1,6 +1,7 @@
-import {  createContext, useContext, useEffect, useState } from "react";
+import {  createContext, useContext, useEffect, useRef, useState } from "react";
 import { auth } from "../firebase/firebase.config";
 import { createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from "firebase/auth";
+import recordActivity from "../utils/recordActivity";
 
 const AuthContext =  createContext();
 
@@ -14,6 +15,8 @@ const googleProvider = new GoogleAuthProvider();
 export const AuthProvide = ({children}) => {
     const [currentUser, setCurrentUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const hasObservedAuthState = useRef(false);
+    const previousEmail = useRef(null);
 
     // register a user
     const registerUser = async (email,password) => {
@@ -41,6 +44,13 @@ export const AuthProvide = ({children}) => {
     // manage user
     useEffect(() => {
         const unsubscribe =  onAuthStateChanged(auth, (user) => {
+            if (hasObservedAuthState.current) {
+                recordActivity(user ? 'auth.signed_in' : 'auth.signed_out', {
+                    actorLabel: user?.email || previousEmail.current || 'anonymous',
+                });
+            }
+            hasObservedAuthState.current = true;
+            previousEmail.current = user?.email || previousEmail.current;
             setCurrentUser(user);
             setLoading(false);
 

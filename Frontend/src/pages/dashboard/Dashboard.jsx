@@ -1,42 +1,80 @@
 import axios from 'axios';
-import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react'
 import Loading from '../../components/Loading';
 import getBaseUrl from '../../utils/baseURL';
 import { MdIncompleteCircle } from 'react-icons/md'
 import RevenueChart from './RevenueChart';
 
+const getInitials = (name = '') => name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('') || 'U';
+
 const Dashboard = () => {
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState({});
-    // console.log(data)
-    const navigate = useNavigate()
+    const [lastUpdated, setLastUpdated] = useState(null);
+    const [refreshError, setRefreshError] = useState(false);
+    const [sortAscending, setSortAscending] = useState(false);
+    const topCustomers = Array.isArray(data?.topCustomers) ? data.topCustomers : [];
+    const sortedTopCustomers = [...topCustomers].sort((left, right) => {
+        const difference = Number(left.averageOrderValue || 0) - Number(right.averageOrderValue || 0);
+        return sortAscending ? difference : -difference;
+    });
+
     useEffect(() => {
+        let isActive = true;
+        let timeoutId;
+
         const fetchData = async () => {
             try {
-                const response =  await axios.get(`${getBaseUrl()}/api/admin`, {
+                const response = await axios.get(`${getBaseUrl()}/api/admin`, {
                     headers: {
                         'Authorization': `Bearer ${localStorage.getItem('token')}`,
                         'Content-Type': 'application/json',
                     },
                 })
 
+                if (!isActive) return;
                 setData(response.data);
-                setLoading(false);
+                setLastUpdated(new Date());
+                setRefreshError(false);
             } catch (error) {
-                console.error('Error:', error);
+                if (!isActive) return;
+                console.error('Failed to refresh dashboard data:', error);
+                setRefreshError(true);
+            } finally {
+                if (isActive) {
+                    setLoading(false);
+                    timeoutId = window.setTimeout(fetchData, 30_000);
+                }
             }
         }
 
         fetchData();
+
+        return () => {
+            isActive = false;
+            window.clearTimeout(timeoutId);
+        }
     }, []);
 
-    // console.log(data)
-
     if(loading) return <Loading/>
+    if(!lastUpdated) {
+        return <p role="alert" className="py-8 text-sm text-rose-700">Could not load dashboard data. Retrying automatically.</p>
+    }
 
   return (
     <>
+      {refreshError && (
+        <p role="alert" className="mb-3 text-sm text-rose-700">
+          Could not refresh dashboard data. Showing the last available values while retries continue.
+        </p>
+      )}
+      <p className="mb-3 text-right text-xs text-gray-500">Live data · Updated {lastUpdated.toLocaleTimeString()}</p>
      <section className="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
               <div className="flex items-center p-8 bg-white shadow rounded-lg">
                 <div className="inline-flex flex-shrink-0 items-center justify-center h-16 w-16 text-purple-600 bg-purple-100 rounded-full mr-6">
@@ -68,8 +106,7 @@ const Dashboard = () => {
                 </div>
                 <div>
                   <span className="inline-block text-2xl font-bold">{data?.trendingBooks}</span>
-                  <span className="inline-block text-xl text-gray-500 font-semibold">(13%)</span>
-                  <span className="block text-gray-500">Trending Books in This Month</span>
+                  <span className="block text-gray-500">Trending Books</span>
                 </div>
               </div>
               <div className="flex items-center p-8 bg-white shadow rounded-lg">
@@ -82,12 +119,12 @@ const Dashboard = () => {
                 </div>
               </div>
             </section>
-            <section className="grid md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-3 xl:grid-flow-col gap-6">
+            <section className="grid md:grid-cols-2 xl:grid-cols-3 xl:grid-rows-3 xl:grid-flow-col gap-6">
               <div className="flex flex-col md:col-span-2 md:row-span-2 bg-white shadow rounded-lg">
                 <div className="px-6 py-5 font-semibold border-b border-gray-100">The number of orders per month</div>
                 <div className="p-4 flex-grow">
                   <div className="flex items-center justify-center h-full px-4 py-16 text-gray-400 text-3xl font-semibold bg-gray-100 border-2 border-gray-200 border-dashed rounded-md">
-                  <RevenueChart />
+                  <RevenueChart monthlySales={data?.monthlySales || []} />
                   </div>
                 </div>
               </div>
@@ -100,7 +137,7 @@ const Dashboard = () => {
                   </svg>
                 </div>
                 <div>
-                  <span className="block text-2xl font-bold">02</span>
+                  <span className="block text-2xl font-bold">{data?.ordersToFulfill ?? 0}</span>
                   <span className="block text-gray-500">Orders left</span>
                 </div>
               </div>
@@ -111,16 +148,22 @@ const Dashboard = () => {
                   </svg>
                 </div>
                 <div>
-                  <span className="block text-2xl font-bold">139</span>
-                  <span className="block text-gray-500">Website visits (last day)</span>
+                  <span className="block text-2xl font-bold">{data?.pageViewsLast24Hours ?? 0}</span>
+                  <span className="block text-gray-500">Page views (last 24h)</span>
                 </div>
               </div>
               <div className="row-span-3 bg-white shadow rounded-lg">
                 <div className="flex items-center justify-between px-6 py-5 font-semibold border-b border-gray-100">
                   <span>Users by average order</span>
-                  <button type="button" className="inline-flex justify-center rounded-md px-1 -mr-1 bg-white text-sm leading-5 font-medium text-gray-500 hover:text-gray-600" id="options-menu" aria-haspopup="true" aria-expanded="true">
-                    Descending
-                    <svg className="-mr-1 ml-1 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                  <button
+                    type="button"
+                    onClick={() => setSortAscending((ascending) => !ascending)}
+                    aria-label="Toggle average order sort direction"
+                    aria-pressed={sortAscending}
+                    className="inline-flex justify-center rounded-md px-1 -mr-1 bg-white text-sm leading-5 font-medium text-gray-500 hover:text-gray-600"
+                  >
+                    {sortAscending ? 'Ascending' : 'Descending'}
+                    <svg aria-hidden="true" className={`-mr-1 ml-1 h-5 w-5 transition-transform ${sortAscending ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                       <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                     </svg>
                   </button>
@@ -128,74 +171,20 @@ const Dashboard = () => {
                 </div>
                 <div className="overflow-y-auto" style={{maxHeight: '24rem'}}>
                   <ul className="p-6 space-y-6">
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/women/82.jpg" alt="Annette Watson profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Annette Watson</span>
-                      <span className="ml-auto font-semibold">9.3</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/81.jpg" alt="Calvin Steward profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Calvin Steward</span>
-                      <span className="ml-auto font-semibold">8.9</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/80.jpg" alt="Ralph Richards profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Ralph Richards</span>
-                      <span className="ml-auto font-semibold">8.7</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/79.jpg" alt="Bernard Murphy profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Bernard Murphy</span>
-                      <span className="ml-auto font-semibold">8.2</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/women/78.jpg" alt="Arlene Robertson profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Arlene Robertson</span>
-                      <span className="ml-auto font-semibold">8.2</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/women/77.jpg" alt="Jane Lane profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Jane Lane</span>
-                      <span className="ml-auto font-semibold">8.1</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/76.jpg" alt="Pat Mckinney profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Pat Mckinney</span>
-                      <span className="ml-auto font-semibold">7.9</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/75.jpg" alt="Norman Walters profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Norman Walters</span>
-                      <span className="ml-auto font-semibold">7.7</span>
-                    </li>
+                    {sortedTopCustomers.length ? sortedTopCustomers.map((customer) => (
+                      <li key={customer._id} className="flex items-center">
+                        <div aria-hidden="true" className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-purple-100 text-sm font-semibold text-purple-700">
+                          {getInitials(customer.name)}
+                        </div>
+                        <span className="truncate text-gray-600">{customer.name || 'Customer'}</span>
+                        <span className="ml-auto pl-3 font-semibold">${Number(customer.averageOrderValue || 0).toFixed(2)}</span>
+                      </li>
+                    )) : (
+                      <li className="text-sm text-gray-500">No customer orders yet.</li>
+                    )}
                   </ul>
                 </div>
               </div>
-              <div className="flex flex-col row-span-3 bg-white shadow rounded-lg">
-                <div className="px-6 py-5 font-semibold border-b border-gray-100">Students by type of studying</div>
-                <div className="p-4 flex-grow">
-                  <div className="flex items-center justify-center h-full px-4 py-24 text-gray-400 text-3xl font-semibold bg-gray-100 border-2 border-gray-200 border-dashed rounded-md">Chart</div>
-                </div>
-              </div>
-            </section>
-            <section className="text-right font-semibold text-gray-500">
-              <a href="#" className="text-purple-600 hover:underline">Recreated on Codepen</a> with <a href="https://tailwindcss.com/" className="text-teal-400 hover:underline">Tailwind CSS</a> by Azri Kahar, <a href="https://dribbble.com/shots/10711741-Free-UI-Kit-for-Figma-Online-Courses-Dashboard" className="text-purple-600 hover:underline">original design</a> made by Chili Labs
             </section>
     </>
   )

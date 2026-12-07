@@ -50,10 +50,8 @@ const Navbar = () => {
         <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/95 backdrop-blur-xl">
             <nav className="mx-auto flex max-w-screen-2xl items-center justify-between px-4 py-4 lg:px-8">
                 <Link to="/" className="group flex items-center gap-3" aria-label="Bookstore home">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#43C6AC] to-[#2B5876] text-white shadow-sm">
-                        <span className="text-sm font-bold">B</span>
-                    </span>
-                    <span className="hidden text-lg font-bold text-slate-900 sm:block">The Bookstore</span>
+                    <img src="/logoicon.png" alt="" className="h-10 w-10 object-contain" />
+                    <span className="hidden whitespace-nowrap text-lg font-bold leading-none text-slate-900 sm:block">The Bookstore</span>
                 </Link>
 
                 <div className="hidden items-center gap-1 lg:flex">

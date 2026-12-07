@@ -1,126 +1,474 @@
 SOURCE CODE GUIDE
 =================
 
-This guide describes the main source folders and how a browser request travels
-through the application. For local startup instructions, see SetupProject.txt.
+PURPOSE
+-------
+This guide maps the source tree, explains where application behavior lives,
+and documents the main frontend routes, backend API routes, data models, and
+request flow. It is intended for developers who need to trace a feature from
+the browser interface through the API and into MongoDB.
 
-APPLICATION ENTRY POINTS
-------------------------
+For environment variables, startup commands, seeding warnings, and
+troubleshooting, see SetupProject.txt. For product purpose and audience, see
+AboutProject.txt.
+
+REPOSITORY MAP
+--------------
+    Frontend/       React and Vite application.
+    backend/        Express server and Mongoose data layer.
+    AboutProject.txt Product overview and high-level user workflows.
+    README.txt      Repository overview and documentation index.
+    SetupProject.txt Local setup and operations guide.
+    SRC.txt         This source-tree and API guide.
+
+FRONTEND APPLICATION
+--------------------
+
+ENTRY POINTS
+------------
 Frontend/src/main.jsx
-    Creates the React root, installs the Redux Provider, and mounts the router.
+    Creates the React root, initializes the Redux Provider, and mounts the
+    application router.
 
 Frontend/src/App.jsx
-    Provides the shared application shell and renders the selected route.
+    Provides the shared storefront shell and renders the current route's
+    content. The shell includes common navigation/footer behavior and
+    authentication context.
 
 Frontend/src/routers/router.jsx
-    Maps URL paths to page components and applies private/admin route wrappers.
+    Defines the browser route table. Public storefront pages, Firebase
+    customer-protected pages, the admin login page, and administrator
+    dashboard children are declared here.
 
-backend/index.js
-    Loads environment configuration, creates the Express application, enables
-    JSON and CORS middleware, connects to MongoDB, mounts API routes, and starts
-    the HTTP listener.
+Frontend/src/routers/PrivateRoute.jsx
+    Requires a signed-in Firebase customer for private customer routes.
 
-FRONTEND SOURCE
----------------
+Frontend/src/routers/AdminRoute.jsx
+    Checks that a browser-stored token has an admin role and has not expired
+    before rendering administrator routes. This is a user-interface guard;
+    protected backend routes independently verify the signed token.
+
+Frontend/src/context/AuthContext.jsx
+    Wraps Firebase Authentication operations and exposes current user,
+    loading state, registration, login, Google sign-in, and logout through
+    the useAuth hook.
+
+Frontend/src/firebase/firebase.config.js
+    Initializes the browser Firebase application and exports Firebase Auth.
+    It reads client configuration from VITE_* variables.
+
+ROUTE MAP
+---------
+Public storefront routes:
+
+    /                   Home page.
+    /about              About page.
+    /books              Catalog and category/search controls.
+    /books/:id          Single book details.
+    /contact            Contact form.
+    /login              Customer sign-in.
+    /register           Customer registration.
+    /cart               Cart.
+    /saved-books        Saved-book list.
+
+Customer-authenticated routes:
+
+    /checkout           Submit an order.
+    /orders             View order history.
+    /user-dashboard     Customer dashboard.
+
+Administrator routes:
+
+    /admin                      Administrator sign-in.
+    /dashboard                  Statistics dashboard.
+    /dashboard/add-new-book     Add a catalog record.
+    /dashboard/edit-book/:id    Edit a catalog record.
+    /dashboard/manage-books     Search, edit, and remove books.
+    /dashboard/orders           Review orders and update fulfillment status.
+    /dashboard/feedback         Read contact messages from customers.
+    /dashboard/settings         Change administrator password.
+
+FRONTEND SOURCE AREAS
+---------------------
 Frontend/src/components/
-    Reusable interface pieces, including navigation, footer, login, and
-    registration forms. Components are composed into the page-level screens.
-
-Frontend/src/context/
-    Authentication context shared by components that need the current user or
-    authentication operations.
-
-Frontend/src/firebase/
-    Initializes the Firebase browser application and exports Firebase Auth.
-    Configuration is read from Vite VITE_* environment variables.
-
-Frontend/src/pages/books/
-    Customer book and order workflows:
-    - BooksPage.jsx displays and filters the catalog.
-    - BookCard.jsx renders a reusable book summary and cart action.
-    - SingleBook.jsx displays one book's details.
-    - CartPage.jsx shows cart contents, item removal, and subtotal.
-    - CheckoutPage.jsx validates delivery details and submits orders.
-    - OrderPage.jsx displays the signed-in user's order history.
+    Shared interface components such as Navbar, Footer, customer Login and
+    Register forms, AdminLogin, and loading elements.
 
 Frontend/src/pages/home/
-    Home page sections, including the hero banner, recommendations, top sellers,
-    informational content, and contact information.
+    Home page, About page, contact form, and related public information.
+
+Frontend/src/pages/books/
+    Catalog, reusable book cards, book details, cart, checkout, saved books,
+    and customer order history.
 
 Frontend/src/pages/dashboard/
-    Administrator dashboard, book creation/editing/management, user views, and
-    data visualizations.
+    Administrator dashboard and nested operations:
+        addBook/       Book creation form and reusable field components.
+        EditBook/      Book update form.
+        manageBooks/   Catalog administration.
+        orders/        Order inbox and fulfillment status controls.
+        feedback/      Paginated contact-message inbox.
+        settings/      Administrator password form.
+        users/         Customer-facing dashboard and admin customer creation.
 
 Frontend/src/redux/
-    Configures the Redux store, cart reducer, and RTK Query services for books
-    and orders. Cart contents are persisted to browser local storage.
-
-Frontend/src/routers/
-    Defines public routes and wrappers that require user or administrator
-    authorization.
-
-Frontend/src/utils/
-    Shared helpers, including the backend base URL and book image resolution.
+    Redux store and RTK Query API slices. The cart and saved-book reducers
+    manage local UI state; book and order API slices handle server requests.
 
 Frontend/src/assets/
-    Image assets, local demonstration book data, and style/class collections.
+    Static images, bundled book covers under assets/books/, demo data, and
+    shared utility/style definitions.
 
-BACKEND SOURCE
---------------
+Frontend/src/utils/
+    Backend API base URL, image URL resolution, and client activity recording.
+
+Frontend/src/styles/ and root style files
+    Tailwind and application stylesheet configuration. Review the existing
+    setup before adding a new styling mechanism.
+
+STATE AND DATA FLOW IN THE BROWSER
+----------------------------------
+Catalog
+    The books RTK Query service requests /api/books. Book detail and catalog
+    pages render returned book documents. Adding, editing, or deleting a book
+    invalidates the Books cache so affected screens can refetch.
+
+Cart and saved books
+    Redux reducers hold the current cart and saved-book collections. Store
+    subscriptions serialize changes into localStorage. This persistence is
+    browser-local; it is not a server-side customer account record.
+
+Orders
+    The orders RTK Query service creates orders and retrieves customer order
+    history. Administrator order operations include a protected order query
+    and protected status mutation.
+
+Authentication
+    Firebase Auth owns customer identity in the browser. The backend's
+    administrator login is separate: /admin sends credentials to the API,
+    receives a JWT, and stores that token in localStorage. API slices add the
+    token as an Authorization: Bearer header when available.
+
+Admin-created customer accounts
+    The Create customer account page submits the customer's display name and
+    email to the protected backend endpoint. Firebase Admin SDK creates the
+    account with a random password; the browser then requests a Firebase
+    password-reset email so the customer can choose a password. If email
+    delivery fails, the account remains created and the page offers a resend
+    action. Admins can create customer accounts only, not administrator
+    accounts.
+
+Activity tracking
+    ActivityTracker records page views and authentication transitions.
+    Redux middleware records cart and saved-book actions. The backend also
+    logs API request metadata. Activity records feed the dashboard's page-view
+    count; this metric counts page.view events, not unique visitors.
+
+Book images
+    getImgUrl resolves a cover filename against Frontend/src/assets/books.
+    The current Add Book UI does not upload arbitrary file bytes. It submits
+    the selected filename, so a cover must already exist in the bundled asset
+    directory to resolve correctly.
+
+BACKEND APPLICATION
+-------------------
+
+SERVER ENTRY AND MIDDLEWARE
+---------------------------
+backend/index.js
+    Loads backend environment configuration, creates Express, applies JSON
+    body parsing and CORS, installs API activity logging, mounts route groups,
+    connects to MongoDB, and starts the HTTP listener. The default port is
+    5000; PORT can override it when set in the process environment. The
+    current entry point reads PORT before dotenv loads backend/.env, so a PORT
+    value set only in that file is not applied.
+
+backend/src/middleware/verifyAdminToken.js
+    Reads a Bearer token from the Authorization header, verifies it using
+    JWT_SECRET_KEY, checks the admin role, and attaches the verified user to
+    the request. Missing, invalid, and non-admin tokens receive an error
+    response.
+
+backend/src/middleware/activityLogger.js
+    Records API request method, sanitized path, response status, and actor
+    metadata. Client activity events are submitted separately through the
+    activity route and are excluded from duplicate API logging.
+
+backend/src/
+    Feature modules group routes, controllers, and models. Route modules map
+    HTTP methods to handlers; controllers own request validation and
+    persistence logic; Mongoose models define stored document structure.
+
+BACKEND SOURCE AREAS
+--------------------
 backend/src/books/
-    book.model.js defines the MongoDB book document shape. book.route.js maps
-    HTTP methods and paths to controller functions. book.controller.js handles
-    listing, retrieval, creation, editing, and deletion.
+    Book model, catalog CRUD controller, and book routes.
 
 backend/src/orders/
-    order.model.js defines order and item data. order.route.js exposes order
-    creation and email-based order history. order.controller.js validates and
-    saves orders and retrieves existing orders.
+    Order and embedded order-item models, customer order operations, and
+    administrator fulfillment endpoints.
 
 backend/src/users/
-    User model and authentication-related routes.
+    Backend user model and administrator login/password routes. Admin user
+    creation route/controller calls Firebase Admin SDK to create customer
+    accounts. Administrator passwords are hashed with bcrypt before storage.
 
-backend/src/middleware/
-    Middleware for checking administrator authorization before protected API
-    operations.
+backend/src/users/firebaseAdmin.js
+    Initializes the named Firebase Admin SDK app using Application Default
+    Credentials and FIREBASE_PROJECT_ID. Local service-account files are
+    referenced through GOOGLE_APPLICATION_CREDENTIALS and must stay outside
+    the repository.
+
+backend/src/contact/
+    Contact-message model and public message submission plus admin-only
+    feedback-list endpoints.
+
+backend/src/newsletter/
+    Newsletter subscriber model and public subscription endpoint. This
+    feature stores addresses but does not send email campaigns.
+
+backend/src/activity/
+    Endpoint for allowlisted client-side activity events.
 
 backend/src/stats/
-    Administrator statistics and summary endpoints.
+    Protected administrator dashboard statistics endpoint.
 
-REQUEST FLOW
-------------
-1. A page or Redux API service makes an HTTP request to the configured backend
-   base URL.
-2. Express receives the request and applies JSON parsing and CORS rules.
-3. The route module selects the matching controller. Protected routes also run
-   authorization middleware.
-4. Controllers validate request data and call Mongoose models.
-5. MongoDB stores or returns documents; the controller sends a JSON response.
-6. RTK Query updates frontend request state and the page renders the result.
+backend/src/models/
+    Shared Activity model used for server and client activity records.
 
-API ROUTE GROUPS
-----------------
-/api/books
-    GET /             List books.
-    GET /:id          Retrieve one book by MongoDB ID.
-    POST /create-book Create a book; administrator authorization is required.
-    PUT /edit/:id     Update a book; administrator authorization is required.
-    DELETE /:id       Delete a book; administrator authorization is required.
+backend/seed.js
+    Optional seed script for a demo catalog and administrator account. It
+    requires explicit confirmation and a password, and by default blocks
+    remote database seeding. Review SetupProject.txt before running it.
 
-/api/orders
-    POST /            Create an order.
-    GET /email/:email Retrieve order history for an email address.
+API REFERENCE
+-------------
+All endpoints are mounted under the backend origin, normally
+http://localhost:5000. JSON request bodies use Content-Type: application/json
+unless otherwise noted.
 
-/api/auth
-    User and administrator authentication routes are defined in the users
-    route module.
+BOOK CATALOG: /api/books
+    GET /
+        Returns the catalog.
 
-/api/admin
-    Administrator dashboard statistics routes.
+    GET /:id
+        Returns one book by MongoDB identifier.
 
-CONFIGURATION BOUNDARIES
-------------------------
-Frontend settings use VITE_* variables from Frontend/.env.local. Vite embeds
-those values in client code, so only public browser settings belong there.
-MongoDB connection strings and JWT signing secrets belong in backend/.env.
-Never put backend secrets in Frontend/src or commit local environment files.
+    POST /create-book
+        Creates a book. Requires an administrator Bearer token.
+
+    PUT /edit/:id
+        Updates a book. Requires an administrator Bearer token.
+
+    DELETE /:id
+        Removes a book. Requires an administrator Bearer token.
+
+ORDERS: /api/orders
+    POST /
+        Creates an order from customer and item details.
+
+    GET /email/:email
+        Returns orders associated with the provided email address.
+
+    PATCH /:orderId/cancel
+        Cancels an eligible order using the customer email in the request.
+
+    GET /admin
+        Lists orders for the administrator portal. Requires an admin token.
+
+    PATCH /:orderId/status
+        Updates order fulfillment status. Requires an admin token.
+
+ADMIN AUTHENTICATION: /api/auth
+    POST /admin
+        Verifies administrator username/password and returns a one-hour JWT.
+
+    PATCH /admin/password
+        Changes the signed-in administrator password. Requires an admin token.
+
+ADMIN STATISTICS: /api/admin
+    GET /
+        Returns book/order totals, sales, trending-book count, orders to
+        fulfill, page-view events in the last 24 hours, top customers by
+        average order value, order status counts, and monthly sales.
+        Requires an admin token. Dashboard data refreshes periodically.
+
+ADMIN CUSTOMER ACCOUNTS: /api/admin/users
+    POST /
+        Requires an admin Bearer token. Accepts displayName and email, creates
+        a Firebase customer account with a server-generated random password,
+        and returns the account's uid, email, and display name. The frontend
+        then sends a Firebase password-reset email; email delivery is not part
+        of this API response. Duplicate email addresses return 409.
+
+CONTACT AND FEEDBACK: /api/contact
+    POST /
+        Accepts a public contact form message with name, email, and message.
+
+    GET /admin?page=N
+        Returns administrator-only feedback messages, newest first, 20 per
+        page. The response includes the messages, total count, current page,
+        and total page count. Requires an admin token.
+
+NEWSLETTER: /api/newsletter
+    POST /
+        Accepts an email address, normalizes it, and stores it as a unique
+        subscriber. Repeated submissions return a success response without
+        creating a duplicate. This endpoint does not send email.
+
+ACTIVITY: /api/activity
+    POST /events
+        Stores an allowlisted client event such as page.view, cart.added,
+        saved_book.added, or auth.signed_in. Invalid event names are rejected.
+
+DATA MODELS
+-----------
+Book
+    Stores title, description, category, trending flag, coverImage reference,
+    old and new price, and timestamps.
+
+Order
+    Stores customer name, email, delivery address, phone, product identifiers,
+    embedded item snapshots, fulfillment status, total price, and timestamps.
+    Item snapshots preserve the title, price, image reference, and quantity
+    used when the order was placed.
+
+User
+    Stores a unique username, bcrypt-hashed password, and role (user or admin).
+    Administrator login uses this collection. Customer Firebase accounts are
+    managed separately by Firebase Auth.
+
+ContactMessage
+    Stores a customer's name, email, message, status, and timestamps. Status
+    values include new, read, and replied. The current feedback inbox lists
+    messages; it does not yet update their status.
+
+NewsletterSubscriber
+    Stores a normalized, unique email address and timestamps. No delivery
+    provider is attached to this model.
+
+Activity
+    Stores action, actor metadata, HTTP or client-event information,
+    resource labels, status, and timestamps. Dashboard page views are derived
+    from page.view activity events.
+
+REQUEST LIFECYCLE
+-----------------
+1. A page handler or RTK Query service creates an HTTP request using the
+   frontend API base URL.
+2. Protected frontend API helpers attach the admin Bearer token when present.
+3. Express receives the request, parses JSON, checks CORS, and records
+   request-activity metadata.
+4. The matching route invokes authorization middleware when the endpoint is
+   administrator-only.
+5. The controller validates request data and calls a Mongoose model/query or
+   the Firebase Admin SDK for Firebase customer-account operations.
+6. MongoDB or Firebase Auth returns or persists the requested data.
+7. The controller returns a JSON response and an HTTP status.
+8. The frontend renders success, validation, authentication, loading, or
+   network-error state. RTK Query invalidates and refetches tagged resources
+   after mutations.
+
+SECURITY AND CONFIGURATION BOUNDARIES
+-------------------------------------
+Frontend configuration
+    Firebase browser settings use VITE_* values from Frontend/.env.local.
+    Vite embeds those values in the browser bundle; they are not secret.
+
+Backend configuration
+    DB_URL and JWT_SECRET_KEY belong in backend/.env and must never be
+    imported into frontend source code.
+
+Administrator authorization
+    Admin-only API endpoints use verifyAdminToken. A client-side route guard
+    alone is not sufficient protection.
+
+Firebase Admin SDK
+    Admin-created customer accounts require FIREBASE_PROJECT_ID to match the
+    frontend Firebase project and valid server-side Application Default
+    Credentials. Keep service-account keys outside the repository and never
+    expose them to Vite or browser code. The account-creation endpoint does
+    not create admin users.
+
+User content
+    Contact messages and newsletter subscriber email addresses are personal
+    data. Keep API access appropriate to the feature: public contact/message
+    creation and newsletter enrollment do not imply public access to stored
+    records. The admin feedback list is protected.
+
+KNOWN IMPLEMENTATION CONSTRAINTS
+-------------------------------
+Book cover file selection
+    The Add Book file input currently sends only the selected filename. There
+    is no backend multipart upload endpoint or persistent upload storage. A
+    file must already be included in Frontend/src/assets/books to be resolvable
+    by the current image helper.
+
+Book price input
+    The shared number input currently relies on the browser's default step.
+    Fractional prices such as 19.99 may fail native form validation until a
+    fractional step is configured.
+
+Book description input
+    The reusable InputField currently renders an input element even when it
+    receives type="textarea". The description field therefore behaves as a
+    single-line input.
+
+Newsletter delivery
+    Newsletter subscriptions are persisted, but no email sender or campaign
+    provider is configured.
+
+Feedback status
+    ContactMessage supports new/read/replied status values, but the current
+    inbox is read-only and does not provide status updates or replies.
+
+Customer accounts
+    Customer sign-in is performed by Firebase Auth. Backend User records are
+    used for administrator credentials; do not assume there is an automatic
+    synchronization of every Firebase customer into MongoDB.
+
+Admin-created customer onboarding
+    The backend creates a Firebase Auth account and the frontend sends its
+    password-reset email. If Firebase Admin SDK credentials are missing or
+    point to the wrong project, creation fails with a service-configuration
+    error. If sending the email fails after account creation, the account
+    remains in Firebase and the dashboard provides a resend action.
+
+IMAGE AND STATIC ASSET FLOW
+---------------------------
+Bundled frontend images live under Frontend/src/assets, with book covers
+under Frontend/src/assets/books. The frontend's image helper maps a cover
+filename into that asset directory. Vite processes imported/bundled assets
+when producing the production build.
+
+The book document's coverImage field is a string reference, not a binary file
+store. This keeps book records small, but means uploading a new image requires
+an explicit storage solution and API flow before a user-selected file can be
+used outside the existing asset bundle.
+
+HOW TO TRACE A FEATURE
+----------------------
+For a customer catalog feature:
+    Start at the relevant page in Frontend/src/pages/books, inspect its
+    RTK Query endpoint in Frontend/src/redux/features/books/booksApi.js, then
+    follow the backend route, controller, and Book model.
+
+For an order workflow:
+    Start at CheckoutPage.jsx or OrderPage.jsx, follow the order API slice,
+    then inspect backend/src/orders/order.route.js,
+    order.controller.js, and order.model.js.
+
+For administrator access:
+    Start at AdminLogin.jsx and AdminRoute.jsx, follow /api/auth/admin in
+    backend/src/users/user.route.js, then inspect verifyAdminToken.js and the
+    protected feature route.
+
+For contact feedback:
+    Start at ContactPage.jsx, follow /api/contact, then inspect the contact
+    controller/model and the dashboard FeedbackInbox.jsx page.
+
+For dashboard metrics:
+    Start at Dashboard.jsx, follow GET /api/admin, then inspect
+    backend/src/stats/admin.stats.js and the models queried there.
+
+For local commands and environment setup, consult SetupProject.txt.
