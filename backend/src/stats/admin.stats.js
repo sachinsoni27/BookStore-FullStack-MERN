@@ -5,6 +5,17 @@ const Book = require('../books/book.model');
 const Activity = require('../models/activity.model');
 const verifyAdminToken = require('../middleware/verifyAdminToken');
 const router = express.Router();
+const settledOrders = {
+    $and: [
+        {
+            $or: [
+                { paymentStatus: 'paid' },
+                { paymentMethod: { $exists: false } },
+            ],
+        },
+        { status: { $ne: 'cancelled' } },
+    ],
+};
 
 
 // Function to calculate admin stats
@@ -15,6 +26,7 @@ router.get("/", verifyAdminToken, async (req, res) => {
 
         // 2. Total sales (sum of all totalPrice from orders)
         const totalSales = await Order.aggregate([
+            { $match: settledOrders },
             {
                 $group: {
                     _id: null,
@@ -36,9 +48,19 @@ router.get("/", verifyAdminToken, async (req, res) => {
         const totalBooks = await Book.countDocuments();
 
         const ordersToFulfill = await Order.countDocuments({
-            $or: [
-                { status: { $in: ['processing', 'shipped'] } },
-                { status: { $exists: false } },
+            $and: [
+                {
+                    $or: [
+                        { paymentMethod: { $ne: 'stripe' } },
+                        { paymentStatus: 'paid' },
+                    ],
+                },
+                {
+                    $or: [
+                        { status: { $in: ['processing', 'shipped'] } },
+                        { status: { $exists: false } },
+                    ],
+                },
             ],
         });
 
@@ -48,7 +70,7 @@ router.get("/", verifyAdminToken, async (req, res) => {
         });
 
         const topCustomers = await Order.aggregate([
-            { $match: { status: { $ne: 'cancelled' } } },
+            { $match: settledOrders },
             {
                 $group: {
                     _id: '$email',
@@ -77,7 +99,25 @@ router.get("/", verifyAdminToken, async (req, res) => {
             {
                 $group: {
                     _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },  // Group by year and month
-                    totalSales: { $sum: "$totalPrice" },  // Sum totalPrice for each month
+                    totalSales: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $and: [
+                                        { $ne: ["$status", "cancelled"] },
+                                        {
+                                            $or: [
+                                                { $eq: ["$paymentStatus", "paid"] },
+                                                { $eq: [{ $type: "$paymentMethod" }, "missing"] },
+                                            ],
+                                        },
+                                    ],
+                                },
+                                "$totalPrice",
+                                0,
+                            ],
+                        },
+                    },
                     totalOrders: { $sum: 1 }  // Count total orders for each month
                 }
             },

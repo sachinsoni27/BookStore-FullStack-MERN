@@ -4,6 +4,7 @@ import Loading from '../../components/Loading';
 import getBaseUrl from '../../utils/baseURL';
 import { MdIncompleteCircle } from 'react-icons/md'
 import RevenueChart from './RevenueChart';
+import formatCurrency from '../../utils/formatCurrency';
 
 const getInitials = (name = '') => name
     .trim()
@@ -94,7 +95,7 @@ const Dashboard = () => {
                   </svg>
                 </div>
                 <div>
-                  <span className="block text-2xl font-bold">${data?.totalSales}</span>
+                  <span className="block text-2xl font-bold">{formatCurrency(data?.totalSales)}</span>
                   <span className="block text-gray-500">Total Sales</span>
                 </div>
               </div>
@@ -177,7 +178,7 @@ const Dashboard = () => {
                           {getInitials(customer.name)}
                         </div>
                         <span className="truncate text-gray-600">{customer.name || 'Customer'}</span>
-                        <span className="ml-auto pl-3 font-semibold">${Number(customer.averageOrderValue || 0).toFixed(2)}</span>
+                        <span className="ml-auto pl-3 font-semibold">{formatCurrency(customer.averageOrderValue)}</span>
                       </li>
                     )) : (
                       <li className="text-sm text-gray-500">No customer orders yet.</li>

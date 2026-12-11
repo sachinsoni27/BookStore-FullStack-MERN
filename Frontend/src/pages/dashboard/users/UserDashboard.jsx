@@ -1,5 +1,6 @@
 import { useAuth } from '../../../context/AuthContext';
 import { useGetOrderByEmailQuery } from '../../../redux/features/orders/ordersApi';
+import formatCurrency from '../../../utils/formatCurrency';
 
 const UserDashboard = () => {
     const { currentUser } = useAuth();
@@ -22,14 +23,14 @@ const UserDashboard = () => {
                                 <li key={order._id} className="bg-gray-50 p-4 rounded-lg shadow-sm space-y-1">
                                     <p className="font-medium">Order ID: {order._id}</p>
                                     <p>Date: {new Date(order?.createdAt).toLocaleDateString()}</p>
-                                    <p >Total: ${order.totalPrice}</p>
+                                    <p>Total: {formatCurrency(order.totalPrice)}</p>
                                     {(order.items?.length
                                         ? order.items
                                         : (order.productIds || []).map((productId) => ({ productId }))
                                     ).map((item, itemIndex) => (
                                         <p key={item.productId || itemIndex} className='ml-1'>
                                             {item.title || item.productId}
-                                            {item.title && ` - $${item.price}`}
+                                            {item.title && ` - ${formatCurrency(item.price)}`}
                                         </p>
                                     ))}
                                 </li>

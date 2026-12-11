@@ -2,6 +2,7 @@
 import { FiShoppingCart } from 'react-icons/fi'
 import { HiHeart, HiOutlineHeart } from 'react-icons/hi2'
 import { getImgUrl } from '../../utils/getImgUrl'
+import formatCurrency from '../../utils/formatCurrency'
 
 import { Link } from'react-router-dom'
 
@@ -45,7 +46,7 @@ const BookCard = ({book}) => {
                     <p className="mb-4 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-gray-600">{book?.description?.length > 80 ? `${book.description.slice(0, 80)}...` : book?.description}</p>
                     <div className="mt-auto flex items-center justify-between gap-3">
                     <p className="font-medium">
-                    ${currentPrice} {originalPrice && <span className="line-through font-normal ml-2">$ {originalPrice}</span>}
+                    {formatCurrency(currentPrice)} {originalPrice && <span className="line-through font-normal ml-2">{formatCurrency(originalPrice)}</span>}
                     </p>
                     <div className="flex items-center gap-2">
                         <button

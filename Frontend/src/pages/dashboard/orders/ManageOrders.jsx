@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Swal from 'sweetalert2'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useGetAllOrdersQuery, useUpdateOrderStatusMutation } from '../../../redux/features/orders/ordersApi'
+import formatCurrency from '../../../utils/formatCurrency'
 
 const orderStatuses = [
     { value: 'processing', label: 'Processing' },
@@ -16,6 +17,12 @@ const statusStyles = {
     delivered: 'bg-emerald-50 text-emerald-800',
     cancelled: 'bg-rose-50 text-rose-800',
 }
+
+const paymentMethodLabel = (method) => {
+    if (method === 'stripe') return 'Stripe';
+    if (method === 'demo') return 'Demo payment';
+    return 'Cash on delivery';
+};
 
 const formatDate = (date) => {
     const timestamp = Date.parse(date || '')
@@ -188,7 +195,7 @@ const ManageOrders = () => {
                                             <p className="mt-1 text-xs text-slate-600">{order.phone}</p>
                                         </td>
                                         <td className="whitespace-nowrap px-4 py-4 text-slate-700">{items.length} {items.length === 1 ? 'item' : 'items'}</td>
-                                        <td className="whitespace-nowrap px-4 py-4 font-medium text-slate-900">${Number(order.totalPrice || 0).toFixed(2)}</td>
+                                        <td className="whitespace-nowrap px-4 py-4 font-medium text-slate-900">{formatCurrency(order.totalPrice)}</td>
                                         <td className="whitespace-nowrap px-4 py-4 text-slate-600">{formatDate(order.createdAt)}</td>
                                         <td className="px-4 py-4">
                                             <label className="block">
@@ -213,6 +220,10 @@ const ManageOrders = () => {
                                                 </summary>
                                                 <div className="mt-3 min-w-64 space-y-3 whitespace-normal text-xs text-slate-700">
                                                     <div>
+                                                        <h3 className="font-semibold text-slate-900">Payment</h3>
+                                                        <p className="mt-1">{paymentMethodLabel(order.paymentMethod)} · {order.paymentStatus || 'pending'}</p>
+                                                    </div>
+                                                    <div>
                                                         <h3 className="font-semibold text-slate-900">Shipping address</h3>
                                                         <p className="mt-1">{addressText || 'Address unavailable'}</p>
                                                     </div>
@@ -222,7 +233,7 @@ const ManageOrders = () => {
                                                             {items.map((item, index) => (
                                                                 <li key={`${item.productId || item.title}-${index}`} className="flex justify-between gap-4">
                                                                     <span>{item.title || item.productId} × {item.quantity || 1}</span>
-                                                                    <span className="whitespace-nowrap">${Number(item.price || 0).toFixed(2)}</span>
+                                                                    <span className="whitespace-nowrap">{formatCurrency(item.price)}</span>
                                                                 </li>
                                                             ))}
                                                         </ul>

@@ -22,7 +22,29 @@ const ordersApi = createApi({
                 method: "POST",
                 body: newOrder,
                 credentials: 'include',
-            })
+            }),
+            invalidatesTags: ['Orders'],
+        }),
+        createDemoOrder: builder.mutation({
+            query: (orderDetails) => ({
+                url: "/demo/checkout",
+                method: "POST",
+                body: orderDetails,
+            }),
+            invalidatesTags: ['Orders'],
+        }),
+        createStripeCheckout: builder.mutation({
+            query: (orderDetails) => ({
+                url: "/stripe/checkout",
+                method: "POST",
+                body: orderDetails,
+            }),
+        }),
+        getStripeSessionStatus: builder.query({
+            query: (sessionId) => `${getBaseUrl()}/api/payments/stripe/sessions/${encodeURIComponent(sessionId)}`,
+        }),
+        getPaymentMethods: builder.query({
+            query: () => `${getBaseUrl()}/api/payments/methods`,
         }),
         getOrderByEmail: (builder.query) ({
             query: (email) => ({
@@ -55,6 +77,10 @@ const ordersApi = createApi({
 
 export const {
     useCreateOrderMutation,
+    useCreateDemoOrderMutation,
+    useCreateStripeCheckoutMutation,
+    useGetStripeSessionStatusQuery,
+    useGetPaymentMethodsQuery,
     useGetOrderByEmailQuery,
     useGetAllOrdersQuery,
     useUpdateOrderStatusMutation,

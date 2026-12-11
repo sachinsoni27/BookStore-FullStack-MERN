@@ -98,7 +98,7 @@ const AddBook = () => {
 
         {/* Old Price */}
         <InputField
-          label="Old Price"
+          label="Old Price (INR)"
           name="oldPrice"
           type="number"
           placeholder="Old Price"
@@ -108,7 +108,7 @@ const AddBook = () => {
 
         {/* New Price */}
         <InputField
-          label="New Price"
+          label="New Price (INR)"
           name="newPrice"
           type="number"
           placeholder="New Price"

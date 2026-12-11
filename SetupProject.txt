@@ -107,6 +107,9 @@ Create backend/.env locally and enter values for:
     JWT_SECRET_KEY=<long random server-only secret>
     FIREBASE_PROJECT_ID=<same project ID as VITE_PROJECT_ID>
     GOOGLE_APPLICATION_CREDENTIALS=C:/Users/<your-user>/secrets/bookstore-admin.json
+    STRIPE_SECRET_KEY=<Stripe test secret key>
+    STRIPE_WEBHOOK_SECRET=<Stripe webhook signing secret>
+    FRONTEND_URL=http://localhost:5173
 
 The backend loads this file with dotenv. Do not commit it. The DB_URL should
 identify the intended database and use a database account with only the
@@ -148,6 +151,42 @@ Generate a random JWT secret locally with Node.js:
 
 Copy the output into JWT_SECRET_KEY in backend/.env. This value signs the
 administrator login token and must stay on the backend.
+
+4.1 CONFIGURE STRIPE CHECKOUT
+-----------------------------
+The checkout supports Stripe-hosted online payment in INR, a local demo
+payment, and cash on delivery. Catalog prices are treated as rupees, and the
+backend reads current prices from MongoDB rather than trusting amounts sent
+by the browser.
+
+The demo option is enabled automatically outside production and simulates a
+successful payment without charging money or requiring a gateway key. It is
+disabled when NODE_ENV=production; set ENABLE_DUMMY_PAYMENTS=false to disable
+it in other environments as well. Never enable simulated payments in a live
+store.
+
+For local development, create or use a Stripe account and copy its test-mode
+secret key into STRIPE_SECRET_KEY in backend/.env. Do not put this key in a
+VITE_* variable or commit it. Set FRONTEND_URL to the origin serving the
+frontend (normally http://localhost:5173).
+
+Stripe sends signed webhook events to:
+
+    http://localhost:5000/api/payments/stripe/webhook
+
+For local testing, install and authenticate the Stripe CLI, then run this in
+a separate terminal:
+
+    stripe listen --forward-to localhost:5000/api/payments/stripe/webhook
+
+Copy the printed webhook signing secret (whsec_...) into
+STRIPE_WEBHOOK_SECRET in backend/.env, then restart the backend. In a deployed
+environment, register the HTTPS webhook URL in Stripe and subscribe to
+checkout.session.completed, checkout.session.async_payment_succeeded,
+checkout.session.async_payment_failed, and checkout.session.expired. Configure
+Stripe to accept INR payments for your account before going live. The app
+marks online orders paid only after Stripe confirms them by a signed webhook
+or a server-side session lookup.
 
 5. OPTIONAL: SEED AN ADMINISTRATOR AND SAMPLE BOOKS
 ---------------------------------------------------
@@ -276,7 +315,8 @@ Frontend/.env.example
 
 backend/.env
     Local MongoDB URL, JWT signing secret, Firebase project ID, and
-    GOOGLE_APPLICATION_CREDENTIALS path. Keep private and do not commit.
+    GOOGLE_APPLICATION_CREDENTIALS path, Stripe test/live secret key, Stripe
+    webhook signing secret, and frontend origin. Keep private and do not commit.
     The referenced service-account JSON file must also remain outside Git.
     PORT must currently be set in the process environment or hosting
     configuration because the entry point reads it before dotenv loads.

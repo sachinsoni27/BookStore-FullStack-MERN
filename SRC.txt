@@ -140,8 +140,11 @@ Cart and saved books
 
 Orders
     The orders RTK Query service creates orders and retrieves customer order
-    history. Administrator order operations include a protected order query
-    and protected status mutation.
+    history. Stripe Checkout creates online payment sessions, local
+    development can use a no-charge demo payment, and Cash on Delivery
+    remains available. Stripe payment state is confirmed by signed webhooks
+    or server-side session retrieval. Administrator order operations include
+    a protected order query and protected status mutation.
 
 Authentication
     Firebase Auth owns customer identity in the browser. The backend's
@@ -208,6 +211,10 @@ backend/src/orders/
     Order and embedded order-item models, customer order operations, and
     administrator fulfillment endpoints.
 
+backend/src/payments/
+    Stripe Checkout session creation, webhook signature verification, and
+    server-side payment status synchronization.
+
 backend/src/users/
     Backend user model and administrator login/password routes. Admin user
     creation route/controller calls Firebase Admin SDK to create customer
@@ -265,7 +272,16 @@ BOOK CATALOG: /api/books
 
 ORDERS: /api/orders
     POST /
-        Creates an order from customer and item details.
+        Creates a Cash on Delivery order. Item prices and totals are read from
+        the current book catalog, not from submitted amounts.
+
+    POST /stripe/checkout
+        Creates a pending order and Stripe-hosted INR Checkout session using
+        current catalog prices. Requires backend Stripe configuration.
+
+    POST /demo/checkout
+        Creates a paid demo order with current catalog prices. This simulated
+        no-charge option is disabled in production.
 
     GET /email/:email
         Returns orders associated with the provided email address.
@@ -277,7 +293,20 @@ ORDERS: /api/orders
         Lists orders for the administrator portal. Requires an admin token.
 
     PATCH /:orderId/status
-        Updates order fulfillment status. Requires an admin token.
+        Updates order fulfillment status. Requires an admin token; unpaid
+        Stripe orders cannot be fulfilled.
+
+STRIPE PAYMENTS: /api/payments/stripe
+    POST /webhook
+        Receives signed Stripe Checkout events and updates payment status.
+
+    GET /sessions/:sessionId
+        Retrieves the Stripe session server-side and returns the verified
+        payment status for the checkout success page.
+
+PAYMENT METHODS: /api/payments
+    GET /methods
+        Returns whether Stripe and non-production demo payments are enabled.
 
 ADMIN AUTHENTICATION: /api/auth
     POST /admin
@@ -329,9 +358,11 @@ Book
 
 Order
     Stores customer name, email, delivery address, phone, product identifiers,
-    embedded item snapshots, fulfillment status, total price, and timestamps.
-    Item snapshots preserve the title, price, image reference, and quantity
-    used when the order was placed.
+    embedded item snapshots, fulfillment status, total price, currency,
+    payment method/status, Stripe session/payment identifiers, and timestamps.
+    Item snapshots preserve the catalog title, price, image reference, and
+    quantity used when the order was placed. Demo orders are simulated and
+    must never be treated as real payments in production.
 
 User
     Stores a unique username, bcrypt-hashed password, and role (user or admin).

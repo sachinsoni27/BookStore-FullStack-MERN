@@ -1,13 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux';
 import { useDispatch } from 'react-redux';
 import { useForm } from "react-hook-form"
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { clearCart, getCartItemPrice } from '../../redux/features/cart/cartSlice';
 
 import Swal from'sweetalert2';
-import { useCreateOrderMutation } from '../../redux/features/orders/ordersApi';
+import {
+    useCreateDemoOrderMutation,
+    useCreateOrderMutation,
+    useCreateStripeCheckoutMutation,
+    useGetPaymentMethodsQuery,
+} from '../../redux/features/orders/ordersApi';
+import formatCurrency from '../../utils/formatCurrency';
 
 const CheckoutPage = () => {
     const cartItems = useSelector(state => state.cart.cartItems);
@@ -20,10 +26,31 @@ const CheckoutPage = () => {
         formState: { errors },
     } = useForm()
 
-    const [createOrder, {isLoading}] = useCreateOrderMutation();
+    const { data: availablePaymentMethods, isLoading: isLoadingPaymentMethods, isError: isPaymentMethodsError } = useGetPaymentMethodsQuery();
+    const [createOrder, {isLoading: isCreatingOrder}] = useCreateOrderMutation();
+    const [createDemoOrder, {isLoading: isCreatingDemoOrder}] = useCreateDemoOrderMutation();
+    const [createStripeCheckout, {isLoading: isStartingPayment}] = useCreateStripeCheckoutMutation();
     const navigate =  useNavigate()
+    const [searchParams] = useSearchParams();
 
     const [isChecked, setIsChecked] = useState(false)
+    const [paymentMethod, setPaymentMethod] = useState('')
+    const isLoading = isLoadingPaymentMethods || isCreatingOrder || isCreatingDemoOrder || isStartingPayment
+
+    useEffect(() => {
+        if (!paymentMethod && availablePaymentMethods) {
+            setPaymentMethod(
+                availablePaymentMethods.stripe
+                    ? 'stripe'
+                    : availablePaymentMethods.demo
+                        ? 'demo'
+                        : 'cash_on_delivery'
+            );
+        } else if (!paymentMethod && isPaymentMethodsError) {
+            setPaymentMethod('cash_on_delivery');
+        }
+    }, [availablePaymentMethods, isPaymentMethodsError, paymentMethod]);
+
     const onSubmit = async (data) => {
      
         const newOrder = {
@@ -38,9 +65,7 @@ const CheckoutPage = () => {
         
             },
             phone: data.phone,
-            productIds: cartItems
-                .map(item => item?._id)
-                .filter(id => /^[a-f\d]{24}$/i.test(id || "")),
+            productIds: cartItems.map(item => item?._id || ""),
             items: cartItems.map(item => ({
                 productId: /^[a-f\d]{24}$/i.test(item?._id || "") ? item._id : undefined,
                 title: item.title,
@@ -52,11 +77,29 @@ const CheckoutPage = () => {
         }
         
         try {
+            if (paymentMethod === 'stripe') {
+                const { url } = await createStripeCheckout(newOrder).unwrap();
+                window.location.assign(url);
+                return;
+            }
+
+            if (paymentMethod === 'demo') {
+                const result = await createDemoOrder(newOrder).unwrap();
+                dispatch(clearCart());
+                await Swal.fire({
+                    title: "Demo payment complete",
+                    text: result.message,
+                    icon: "success",
+                });
+                navigate("/orders");
+                return;
+            }
+
             await createOrder(newOrder).unwrap();
             dispatch(clearCart());
             Swal.fire({
                 title: "Confirmed Order",
-                text: "Your order placed successfully!",
+                text: "Your cash-on-delivery order was placed successfully.",
                 icon: "warning",
                 showCancelButton: true,
                 confirmButtonColor: "#3085d6",
@@ -74,7 +117,7 @@ const CheckoutPage = () => {
         }
     }
 
-    if(isLoading) return <div>Loading....</div>
+    if(isLoading) return <div role="status" className="p-6 text-center">Preparing checkout...</div>
     if (cartItems.length === 0) {
         return (
             <section className="min-h-screen flex flex-col items-center justify-center gap-4">
@@ -89,11 +132,16 @@ const CheckoutPage = () => {
                 <div className="container max-w-screen-lg mx-auto">
                     <div>
                         <div>
-                            <h2 className="font-semibold text-xl text-gray-600 mb-2">Cash On Delevary</h2>
-                            <p className="text-gray-500 mb-2">Total Price: ${totalPrice}</p>
+                            <h2 className="font-semibold text-xl text-gray-600 mb-2">Checkout</h2>
+                            <p className="text-gray-500 mb-2">Total Price: {formatCurrency(totalPrice)}</p>
                             <p className="text-gray-500 mb-6">Items: {cartItems.length > 0 ? cartItems.length : 0}</p>
                         </div>
 
+                        {searchParams.get('payment') === 'cancelled' && (
+                            <p role="status" className="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-900">
+                                Payment was cancelled. Your cart is still available; you can try again or choose cash on delivery.
+                            </p>
+                        )}
                         
                             <div className="bg-white rounded shadow-lg p-4 px-4 md:p-8 mb-6">
                                 <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 gap-y-2 text-sm grid-cols-1 lg:grid-cols-3 my-8">
@@ -103,6 +151,59 @@ const CheckoutPage = () => {
                                     </div>
 
                                     <div className="lg:col-span-2">
+                                        <fieldset className="mb-6">
+                                            <legend className="mb-2 font-medium text-gray-800">Payment method</legend>
+                                            {isPaymentMethodsError && (
+                                                <p role="status" className="mb-3 text-sm text-amber-800">
+                                                    Online payment options could not be loaded. Cash on delivery is still available.
+                                                </p>
+                                            )}
+                                            <div className="grid gap-3 sm:grid-cols-2">
+                                                {availablePaymentMethods?.stripe && (
+                                                    <label className="flex cursor-pointer items-start gap-3 rounded border border-gray-200 p-3">
+                                                        <input
+                                                            type="radio"
+                                                            name="paymentMethod"
+                                                            value="stripe"
+                                                            checked={paymentMethod === 'stripe'}
+                                                            onChange={() => setPaymentMethod('stripe')}
+                                                        />
+                                                        <span>
+                                                            <span className="block font-medium">Pay online with Stripe</span>
+                                                            <span className="text-gray-500">Secure card and available local payments</span>
+                                                        </span>
+                                                    </label>
+                                                )}
+                                                {availablePaymentMethods?.demo && (
+                                                    <label className="flex cursor-pointer items-start gap-3 rounded border border-amber-300 bg-amber-50 p-3">
+                                                        <input
+                                                            type="radio"
+                                                            name="paymentMethod"
+                                                            value="demo"
+                                                            checked={paymentMethod === 'demo'}
+                                                            onChange={() => setPaymentMethod('demo')}
+                                                        />
+                                                        <span>
+                                                            <span className="block font-medium">Demo payment (no real charge)</span>
+                                                            <span className="text-gray-600">Simulates a successful payment for local testing only</span>
+                                                        </span>
+                                                    </label>
+                                                )}
+                                                <label className="flex cursor-pointer items-start gap-3 rounded border border-gray-200 p-3">
+                                                    <input
+                                                        type="radio"
+                                                        name="paymentMethod"
+                                                        value="cash_on_delivery"
+                                                        checked={paymentMethod === 'cash_on_delivery'}
+                                                        onChange={() => setPaymentMethod('cash_on_delivery')}
+                                                    />
+                                                    <span>
+                                                        <span className="block font-medium">Cash on delivery</span>
+                                                        <span className="text-gray-500">Pay when your order arrives</span>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </fieldset>
                                         <div className="grid gap-4 gap-y-2 text-sm grid-cols-1 md:grid-cols-5">
                                             <div className="md:col-span-5">
                                                 <label htmlFor="full_name">Full Name</label>
@@ -205,8 +306,10 @@ const CheckoutPage = () => {
                                             <div className="md:col-span-5 text-right">
                                                 <div className="inline-flex items-end">
                                                     <button
-                                                        disabled={!isChecked}
-                                                        className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Place an Order</button>
+                                                        disabled={!isChecked || isLoading || !paymentMethod}
+                                                        className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                                                        {paymentMethod === 'demo' ? 'Complete demo payment' : paymentMethod === 'stripe' ? 'Continue to Stripe' : 'Place an Order'}
+                                                    </button>
                                                 </div>
                                             </div>
 

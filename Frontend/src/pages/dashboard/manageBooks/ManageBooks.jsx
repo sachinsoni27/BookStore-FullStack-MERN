@@ -4,6 +4,7 @@ import { HiViewGridAdd } from 'react-icons/hi'
 import { FiSearch } from 'react-icons/fi'
 import Swal from 'sweetalert2'
 import { useDeleteBookMutation, useFetchAllBooksQuery } from '../../../redux/features/books/booksApi'
+import formatCurrency from '../../../utils/formatCurrency'
 
 const ManageBooks = () => {
     const [search, setSearch] = useState('')
@@ -139,7 +140,7 @@ const ManageBooks = () => {
                                     <td className="max-w-md whitespace-normal px-4 py-4 font-medium text-slate-900">{book.title}</td>
                                     <td className="px-4 py-4 capitalize text-slate-600">{book.category}</td>
                                     <td className="whitespace-nowrap px-4 py-4 text-right font-medium text-slate-900">
-                                        ${Number(book.newPrice || 0).toFixed(2)}
+                                        {formatCurrency(book.newPrice)}
                                     </td>
                                     <td className="whitespace-nowrap px-4 py-4 text-right">
                                         <Link

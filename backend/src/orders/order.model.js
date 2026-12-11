@@ -64,7 +64,24 @@ const orderSchema = new mongoose.Schema({
     totalPrice: {
         type: Number,
         required: true,
-    }
+    },
+    currency: {
+        type: String,
+        enum: ['INR'],
+        default: 'INR',
+    },
+    paymentMethod: {
+        type: String,
+        enum: ['cash_on_delivery', 'stripe', 'demo'],
+        default: 'cash_on_delivery',
+    },
+    paymentStatus: {
+        type: String,
+        enum: ['pending', 'paid', 'failed'],
+        default: 'pending',
+    },
+    stripeCheckoutSessionId: String,
+    stripePaymentIntentId: String,
 }, {
     timestamps: true,
 })

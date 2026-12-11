@@ -2,6 +2,7 @@ import Swal from 'sweetalert2'
 import { Link } from 'react-router-dom'
 import { useCancelOrderMutation, useGetOrderByEmailQuery } from '../../redux/features/orders/ordersApi'
 import { useAuth } from '../../context/AuthContext';
+import formatCurrency from '../../utils/formatCurrency';
 
 const orderProgressSteps = ['processing', 'shipped', 'delivered'];
 
@@ -19,10 +20,11 @@ const orderStatusStyles = {
     cancelled: 'bg-rose-100 text-rose-900',
 };
 
-const formatCurrency = (value) => new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: 'USD',
-}).format(Number(value) || 0)
+const paymentMethodLabel = (method) => {
+    if (method === 'stripe') return 'Stripe';
+    if (method === 'demo') return 'Demo payment';
+    return 'Cash on delivery';
+};
 
 const formatDate = (value) => {
     const timestamp = Date.parse(value || '')
@@ -137,6 +139,7 @@ const OrderPage = () => {
                                             {orderStatusLabels[status] || status}
                                         </span>
                                         <p className="mt-2 text-lg font-semibold text-slate-900">{formatCurrency(order.totalPrice)}</p>
+                                        <p className="text-sm text-slate-600">Payment: {order.paymentStatus || 'pending'} ({paymentMethodLabel(order.paymentMethod)})</p>
                                         <p className="text-sm text-slate-600">{itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
                                     </div>
                                 </header>
@@ -192,10 +195,10 @@ const OrderPage = () => {
                                         <button
                                             type="button"
                                             onClick={() => handleCancelOrder(order._id)}
-                                            disabled={isCancelling}
+                                            disabled={isCancelling || (order.paymentMethod === 'stripe' && order.paymentStatus !== 'failed')}
                                             className="min-h-10 rounded border border-rose-300 px-3 py-2 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
                                         >
-                                            {isCancelling ? 'Cancelling...' : 'Cancel order'}
+                                        {isCancelling ? 'Cancelling...' : order.paymentMethod === 'stripe' && order.paymentStatus !== 'failed' ? 'Contact support to cancel' : 'Cancel order'}
                                         </button>
                                     )}
                                 </footer>

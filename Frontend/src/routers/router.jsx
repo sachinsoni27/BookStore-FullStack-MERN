@@ -5,6 +5,7 @@ import Login from "../components/Login";
 import Register from "../components/Register";
 import CartPage from "../pages/books/CartPage";
 import CheckoutPage from "../pages/books/CheckoutPage";
+import PaymentSuccessPage from "../pages/books/PaymentSuccessPage";
 import SingleBook from "../pages/books/SingleBook";
 import PrivateRoute from "./PrivateRoute";
 import OrderPage from "../pages/books/OrderPage";
@@ -69,6 +70,10 @@ const router = createBrowserRouter([
         {
           path: "/checkout",
           element: <PrivateRoute><CheckoutPage/></PrivateRoute>
+        },
+        {
+          path: "/payment/success",
+          element: <PrivateRoute><PaymentSuccessPage/></PrivateRoute>
         },
         {
           path: "/books/:id",

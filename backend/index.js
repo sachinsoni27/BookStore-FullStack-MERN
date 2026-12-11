@@ -6,9 +6,9 @@ const mongoose = require("mongoose");
 const port = process.env.PORT || 5000;
 require('dotenv').config()
 const activityLogger = require('./src/middleware/activityLogger');
+const paymentRoutes = require("./src/payments/payment.route");
 
 // middleware
-app.use(express.json());
 app.use(cors({
     origin: (origin, callback) => {
         const isLocalDevelopmentOrigin =
@@ -25,6 +25,8 @@ app.use(cors({
     credentials: true
 }))
 
+app.use("/api/payments", paymentRoutes);
+app.use(express.json());
 app.use('/api', activityLogger);
 
 // routes

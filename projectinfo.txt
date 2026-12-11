@@ -1,0 +1,585 @@
+PART 1: FRONT PAGE, CERTIFICATE AND FORMATTING DETAILS
+
+Project Type: Unpaid Software Project
+
+Course Code and Title: Major Project (CA301P) or Major Project-1 (CA401P) - confirm the applicable code
+
+Academic Session: 2026-27
+
+Project Title: FULL-STACK ONLINE BOOKSTORE MANAGEMENT SYSTEM
+
+Team Member 1:
+- Name: Sachin Soni
+- University Roll No.: [TO BE CONFIRMED]
+
+Team Member 2 (if applicable):
+- Name: N/A
+- University Roll No.: N/A
+
+Team Member 3 (if applicable):
+- Name: N/A
+- University Roll No.: N/A
+
+Project Supervisor Name: [TO BE CONFIRMED]
+
+Supervisor Designation: [TO BE CONFIRMED]
+
+Department and Institute: Department of Computer Applications, KIET Group of Institutions, Ghaziabad, Uttar Pradesh-201206
+
+Dean (MCA): Dr. Sachin Malhotra
+
+Month and Year of Submission: December 2026
+
+
+PART 2A: SOFTWARE / DEVELOPMENT PROJECT
+
+Abstract Summary (200-300 words):
+The proposed project is a full-stack online bookstore application named "Bookstore." It addresses the difficulty customers face when browsing limited physical catalogs and the difficulty store administrators face when manually maintaining inventory, orders, payments, and customer information. The system uses a React.js and Vite-based browser interface and a Node.js, Express.js, and MongoDB backend. Customers can view recommended and trending books, search and filter the catalog, open detailed book pages, maintain a cart and saved-books list, register or sign in, submit checkout orders, and view their order history. The application provides separate Firebase Authentication for customers and JWT-based authentication for administrators.
+
+The backend exposes REST APIs for catalog management, order processing, administrator authentication, customer account creation, contact messages, newsletter subscriptions, activity tracking, statistics, and payment methods. MongoDB stores books, orders, users, contact messages, newsletter subscribers, and activity records through Mongoose. Administrators can add, edit, and delete books; review and update orders; create Firebase customer accounts; view dashboard statistics; read customer feedback; change their password; and manage store operations from protected dashboard pages.
+
+Cart and saved-book information is retained in browser local storage, while catalog and order records are stored on the server. The checkout supports Cash on Delivery, a clearly marked non-production demo payment, and Stripe Checkout for configured environments. Server-side controller logic reads current catalog prices and verifies or synchronizes payment status, preventing the browser from defining the final order amount. The completed system provides a responsive and centralized platform that reduces manual catalog and order work while offering a practical shopping experience.
+
+List of Abbreviations:
+- API: Application Programming Interface
+- REST: Representational State Transfer
+- MERN: MongoDB, Express.js, React.js and Node.js
+- UI: User Interface
+- UX: User Experience
+- JWT: JSON Web Token
+- JWT_SECRET_KEY: Server-side key used to sign and verify administrator JWTs
+- MongoDB: NoSQL document-oriented database
+- Mongoose: MongoDB object data modelling library for Node.js
+- DFD: Data Flow Diagram
+- ER: Entity-Relationship
+- UML: Unified Modelling Language
+- CRUD: Create, Read, Update and Delete
+- HTTPS: Hypertext Transfer Protocol Secure
+- CORS: Cross-Origin Resource Sharing
+- INR: Indian Rupee
+- SDK: Software Development Kit
+- SPA: Single-Page Application
+- RTK: Redux Toolkit
+
+
+CHAPTER 1: Introduction
+
+1.1 Background of the Problem:
+Book purchasing increasingly takes place through digital storefronts, but a dependable online bookstore must coordinate catalog discovery, account management, cart state, checkout, payment status, order history, inventory administration, and customer communication. Traditional physical stores or basic catalog websites often require users or administrators to perform these activities manually and do not provide real-time, centralized records.
+
+1.2 Problem Statement:
+The project addresses the lack of a unified and accessible platform that allows customers to search books, maintain shopping selections, place and track orders, and allows administrators to manage catalog records and orders through a secure dashboard. It also reduces manual record maintenance and separates customer identity from administrator authentication.
+
+1.3 Aims and Objectives:
+1. Develop a responsive React.js storefront for browsing books by search and category.
+2. Implement secure customer registration and sign-in using Firebase Authentication.
+3. Provide persistent cart and saved-book functionality using Redux and browser local storage.
+4. Implement order creation and customer order-history functionality.
+5. Implement protected administrator authentication using JWT.
+6. Provide administrator tools for catalog CRUD, order status management, customer creation, feedback, and store statistics.
+7. Integrate Cash on Delivery, demo checkout, and configurable Stripe Checkout.
+8. Store application records in MongoDB and expose them through REST APIs.
+
+1.4 Scope of Project:
+Included:
+- Public home, about, catalog, book-detail, cart, saved-books, login, registration, and contact pages.
+- Customer Firebase authentication and protected checkout, payment-success, and order-history pages.
+- Catalog search and category filtering.
+- Redux and localStorage-based cart and saved-book state.
+- Order placement and cancellation.
+- Cash on Delivery, demo checkout, and Stripe-hosted checkout.
+- Protected administrator login, dashboard, catalog management, order management, customer account creation, feedback, and settings.
+- MongoDB persistence and activity/statistics recording.
+
+Boundaries and exclusions:
+- The current cover-image flow uses bundled image filenames rather than arbitrary server-side file uploads.
+- The newsletter feature stores subscriptions but does not send email campaigns.
+- Third-party card settlement requires valid Stripe credentials and webhook configuration.
+- The project does not implement an external courier or shipment-tracking integration.
+- The project does not provide native mobile applications.
+
+1.5 Hardware and Software Requirements:
+
+Hardware (Processor, RAM, Storage):
+- 64-bit Windows 10 or later development computer.
+- Dual-core processor or better; Intel i5 or AMD Ryzen 5 is recommended.
+- 8 GB RAM or more; 16 GB is recommended for development.
+- 256 GB SSD or more.
+- Stable internet connection for package installation, MongoDB, Firebase, and Stripe.
+
+Software (Operating System, IDE, Browsers and Runtime):
+- Operating System: Windows 10/11.
+- Runtime: Node.js 22 or later.
+- Package manager: npm.
+- Frontend: React 18, Vite 5.
+- Backend: Express.js and Mongoose.
+- Database: MongoDB local server or MongoDB Atlas.
+- Authentication: Firebase Authentication and Firebase Admin SDK.
+- IDE: Visual Studio Code.
+- Browsers: Google Chrome or Microsoft Edge.
+- API testing: Postman or similar tool.
+- Version control: Git and GitHub.
+
+
+CHAPTER 2: Introduction to Existing System
+
+2.1 Existing Solutions and their Limitations:
+- Traditional physical bookstores:
+  - Limited opening hours and physical inventory.
+  - Manual billing and inventory updates.
+  - No personalized order history or saved-book list.
+- Amazon and similar large marketplaces:
+  - Wide availability but can lack a focused independent-store experience.
+  - Complex interfaces and numerous third-party sellers.
+  - Less direct control for an independent bookstore administrator.
+- Flipkart and other general e-commerce platforms:
+  - Suitable for general commerce but not dedicated to a bookstore's workflows.
+  - Advanced catalog features may require significant cost and integration effort.
+- Basic PHP or static bookstore websites:
+  - Limited search, filtering, authentication, and real-time administration.
+  - Tight coupling between presentation and data logic.
+  - Weak separation between customer and administrator operations.
+
+2.2 Motivation:
+The project was chosen to build a dedicated, configurable, full-stack store where customers receive a simple and consistent shopping experience and administrators receive centralized tools for inventory, orders, users, feedback, and analytics. The MERN-based architecture also demonstrates practical REST API design, database modelling, authentication, protected routes, and modern frontend development.
+
+
+CHAPTER 3: Proposed System
+
+3.1 Proposed Solution:
+The proposed system is divided into a React.js frontend and an Express.js backend. The frontend communicates with REST endpoints through RTK Query, fetch, and Axios. Redux manages cart and saved-book state. Firebase provides customer authentication, and the backend issues JWTs to verified administrator accounts. Express controllers validate requests and update MongoDB through Mongoose. Payment selection and order creation are completed through the backend, and Stripe sessions and webhooks are used to verify online-payment state.
+
+3.2 Key Features:
+- Responsive public storefront and navigation.
+- Book search and category filtering.
+- Book detail pages and trending/recommended selections.
+- Customer registration and sign-in.
+- Persistent cart and saved-books list.
+- Delivery-address and checkout form.
+- Cash on Delivery, demo payment, and Stripe payment.
+- Customer order history and order cancellation.
+- Protected administrator login and dashboard.
+- Book catalog CRUD.
+- Order review and fulfilment-status updates.
+- Revenue, order, trend, and activity statistics.
+- Firebase customer-account creation by administrators.
+- Contact-message submission and administrator feedback inbox.
+- Newsletter subscriber storage.
+- Activity tracking and protected API authorization.
+
+3.3 Advantages over Existing System:
+1. Centralized database-backed catalog and order management.
+2. Separate and protected customer and administrator workflows.
+3. Faster search and filtering without manual file or record lookup.
+4. Persistent cart and saved selections in the browser.
+5. Server-side price validation for order totals.
+6. Role-based JWT protection for administrative APIs.
+7. Configurable payment options for local and hosted environments.
+8. Reusable React components and modular Express feature folders.
+
+
+CHAPTER 4: System Architecture
+
+4.1 Overall System Design:
+The project follows a client-server three-tier architecture:
+- Presentation Tier: React 18, Vite, React Router, Redux, RTK Query and Tailwind CSS.
+- Application Tier: Node.js and Express REST APIs, controllers, middleware and authentication logic.
+- Data Tier: MongoDB collections managed with Mongoose.
+
+4.2 Architecture Diagram Description:
+1. The browser loads React components and navigates through React Router.
+2. Storefront actions call RTK Query, fetch or Axios through the frontend API base URL.
+3. Express receives requests on /api routes and applies CORS, JSON parsing and activity logging.
+4. Administrator routes pass through verifyAdminToken middleware.
+5. Controllers validate input and invoke Mongoose models or the Firebase Admin SDK.
+6. MongoDB stores and returns catalog, order, user, feedback, newsletter, and activity data.
+7. Firebase provides browser customer authentication and server-side customer account creation.
+8. Stripe receives checkout requests and sends signed webhook events back to the backend.
+9. JSON responses return to React pages, Redux state or RTK Query caches for rendering.
+
+4.3 Modules Description:
+- Authentication Module: Firebase customer sign-in/registration and JWT-based administrator sign-in.
+- Catalog Module: Book listing, search, category filtering, detail display and CRUD operations.
+- Cart and Saved-Books Module: Browser local-storage state for shopping selections.
+- Checkout and Order Module: Address collection, server-side pricing, order creation, history and cancellation.
+- Payment Module: Cash on Delivery, demo checkout and Stripe Checkout/session verification.
+- Administrator Dashboard Module: Protected statistics and sales/order summaries.
+- User and Account Module: Firebase customer creation and administrator password management.
+- Communication Module: Contact-message submission and feedback listing.
+- Newsletter Module: Unique email subscription storage.
+- Activity Module: Page-view and action event storage and dashboard metrics.
+
+
+CHAPTER 5: Technology Stack
+
+5.1 Programming Languages:
+- JavaScript (ES6+) for frontend and backend.
+- JSX for React component markup.
+- HTML5 and CSS3.
+- MongoDB query and aggregation operations.
+
+5.2 Frameworks and Libraries:
+- React.js 18.
+- Vite 5.
+- React Router 6.
+- Redux Toolkit and RTK Query.
+- Tailwind CSS 3.
+- Node.js.
+- Express.js 4.
+- Mongoose 8.
+- Firebase Authentication and Firebase Admin SDK.
+- Chart.js and React Chart.js 2.
+- React Hook Form.
+- Axios.
+- Swiper, React Icons and SweetAlert2.
+
+5.3 Database and Tools:
+- MongoDB Atlas or a local MongoDB server.
+- Git and GitHub.
+- npm.
+- Visual Studio Code.
+- Postman.
+- Stripe test dashboard and Stripe CLI.
+- Firebase Console.
+- ESLint, Nodemon and Vite build tooling.
+
+
+CHAPTER 6: System Design
+
+6.1 Use Case Diagram Details:
+Actors:
+- Customer/registered user.
+- Visitor.
+- Administrator.
+- Payment provider.
+- Firebase Authentication service.
+
+Visitor actions:
+- View home page and books.
+- Search and filter books.
+- View book details.
+- Register or sign in.
+- Submit contact messages.
+- Subscribe to the newsletter.
+
+Customer actions:
+- Maintain cart and saved-books list.
+- Add and remove cart items.
+- Place a COD, demo or Stripe order.
+- View order history.
+- Cancel an eligible order.
+- View or update customer-facing dashboard information.
+
+Administrator actions:
+- Sign in securely.
+- View dashboard statistics.
+- Add, edit and delete books.
+- Manage order fulfilment status.
+- Create Firebase customer accounts.
+- Read feedback messages.
+- Change the administrator password.
+
+External service actions:
+- Firebase validates customer credentials and sends account setup email.
+- Stripe creates hosted checkout sessions and sends signed webhook events.
+
+6.2 Data Flow Diagram (DFD - Level 0, 1, 2):
+Level 0:
+- External entities: Customer, Administrator, Firebase, Stripe and MongoDB.
+- Process: Full-Stack Bookstore System.
+- Data flows: authentication requests, catalog requests, cart data, checkout data, order data, dashboard queries and payment events.
+
+Level 1 processes:
+1. Authentication process.
+2. Catalog management process.
+3. Cart and saved-books process.
+4. Checkout and payment process.
+5. Order management process.
+6. Administrator dashboard process.
+7. Feedback/newsletter process.
+
+Level 2 example flows:
+- Customer submits search criteria.
+- Frontend sends GET /api/books.
+- Controller queries the Book collection.
+- MongoDB returns matching records.
+- Frontend renders the result.
+- Customer submits checkout.
+- Order controller verifies item identifiers and server-side prices.
+- Order record is inserted in MongoDB.
+- COD or demo status is assigned locally, or Stripe creates a session.
+- Stripe webhook confirms payment and updates the order.
+
+6.3 ER Diagram Details:
+Book:
+- _id: ObjectId, primary key.
+- title: String.
+- description: String.
+- category: String.
+- trending: Boolean.
+- coverImage: String.
+- oldPrice: Number.
+- newPrice: Number.
+- createdAt and updatedAt: Dates.
+
+Order:
+- _id: ObjectId, primary key.
+- customerName: String.
+- email: String.
+- address: String or delivery-address fields.
+- phone: String.
+- productIds: Array of references/identifiers.
+- items: Array of embedded item snapshots.
+- status: String.
+- totalPrice: Number.
+- currency: String.
+- paymentMethod: String.
+- paymentStatus: String.
+- Stripe identifiers and timestamps.
+
+Item snapshot:
+- title: String.
+- price: Number.
+- coverImage: String.
+- quantity: Number.
+
+User:
+- _id: ObjectId, primary key.
+- username: String, unique.
+- password: String, bcrypt hash.
+- role: String (admin or user).
+
+ContactMessage:
+- _id: ObjectId, primary key.
+- name: String.
+- email: String.
+- message: String.
+- status: String.
+- timestamps.
+
+NewsletterSubscriber:
+- _id: ObjectId, primary key.
+- email: String, normalized and unique.
+- timestamps.
+
+Activity:
+- _id: ObjectId, primary key.
+- action: String.
+- actor metadata.
+- HTTP or client-event information.
+- resource label.
+- status.
+- timestamp.
+
+Relationships:
+- A customer can place multiple orders.
+- An order can contain multiple embedded item snapshots.
+- A book can appear in multiple order item snapshots, with snapshot fields preserving the purchased information.
+- An administrator is represented by a User document with role admin.
+- Customers, Firebase users and MongoDB orders are linked primarily through email identity.
+- Contact messages and newsletter subscriptions are independent customer records.
+- Activity records are generated for browser actions and API requests.
+
+6.4 UML Diagrams Details:
+- Use Case Diagram: Customer, visitor, administrator and external payment/identity services.
+- Class Diagram: React feature components and Redux services, plus Express routes, controllers and Mongoose models.
+- Sequence Diagram - Login: Login component -> Firebase/Express -> token or session -> protected dashboard.
+- Sequence Diagram - Checkout: CheckoutPage -> order API -> catalog price validation -> MongoDB -> payment service -> success page.
+- Sequence Diagram - Stripe: Order API -> Stripe session -> redirect -> Stripe webhook -> order status update -> success-page verification.
+- Activity Diagram - Cart and Checkout: Browse -> add item -> review cart -> enter delivery details -> select payment -> validate -> place order.
+- Activity Diagram - Administrator Catalog CRUD: Login -> verify JWT -> add/edit/delete query -> Mongoose -> catalog cache invalidation.
+
+
+CHAPTER 7: Implementation
+
+7.1 Frontend Implementation:
+The frontend is a Vite and React 18 application under frontend/src.
+- main.jsx creates the React root and mounts the Redux Provider and router.
+- App.jsx provides the shared storefront shell, Navbar, Footer and ActivityTracker.
+- routers/router.jsx declares public, private and administrator routes.
+- PrivateRoute.jsx protects customer routes using Firebase authentication state.
+- AdminRoute.jsx blocks unauthorised administrator dashboard navigation.
+- Redux reducers manage cart and saved-book state.
+- RTK Query services provide tagged book and order API operations.
+- Tailwind CSS and shared styles provide responsive presentation.
+- Dashboard pages manage books, orders, feedback, settings and customer creation.
+
+7.2 Backend Implementation:
+The backend is an Express application.
+- backend/index.js configures dotenv, CORS, JSON parsing, activity logging and route mounting.
+- Route modules map HTTP methods to controller functions.
+- Controller modules validate input and access Mongoose or Firebase Admin SDK.
+- verifyAdminToken.js validates Bearer JWTs and administrator roles.
+- activityLogger.js records non-duplicate API request metadata.
+- bcrypt hashes administrator passwords.
+- JSON Web Tokens authorize protected administrator operations.
+- Admin login and password operations are separated from Firebase customer authentication.
+
+7.3 Database Design:
+MongoDB collections are implemented by Mongoose:
+- books.
+- orders.
+- users.
+- contactmessages.
+- newslettersubscribers.
+- activities.
+
+Important design constraints:
+- Order items are embedded snapshots to preserve the title, price and image used at purchase time.
+- Order prices and totals are recalculated or read from current catalog records on the server.
+- Unique usernames and normalized newsletter emails prevent duplicate records.
+- Administrator passwords are not stored in plain text.
+- ObjectId values are used as MongoDB primary identifiers.
+- Boolean and status fields provide filtering for trends and fulfilment state.
+
+7.4 API Integration:
+- Firebase Authentication: browser sign-up, sign-in, Google sign-in and logout.
+- Firebase Admin SDK: protected administrator customer-account creation.
+- Stripe: hosted Checkout session creation, signed webhook verification and session status retrieval.
+- MongoDB: application persistence.
+- Optional demonstration: local no-charge checkout with no external gateway.
+
+
+CHAPTER 8: Application Demonstration / Screenshots
+
+8.1 User Interface Screens:
+- Home page.
+- Home page catalog/recommended section.
+- Catalog page with search and category filter.
+- Book detail page.
+- Registration and login pages.
+- Cart page.
+- Saved-books page.
+- Checkout page.
+- Payment success page.
+- Customer order-history page.
+- Administrator login page.
+- Administrator dashboard.
+- Add book and edit book forms.
+- Manage books page.
+- Manage orders page.
+- Feedback inbox.
+- Create customer page.
+- Administrator settings page.
+- Contact page.
+
+8.2 Core Functionality Demonstration:
+1. Open the home page and browse recommended/trending books.
+2. Search or filter the catalog.
+3. Open a book and add it to the cart or saved-books list.
+4. Open the cart and verify the total.
+5. Register or sign in as a customer.
+6. Submit the checkout form and choose Cash on Delivery, demo or Stripe.
+7. View the order-success page and order history.
+8. Open the administrator login and enter valid administrator credentials.
+9. Add or update a book.
+10. View and update order fulfilment status.
+11. Create a Firebase customer account.
+12. Review contact messages and dashboard statistics.
+
+
+CHAPTER 9: Testing
+
+9.1 Testing Strategies:
+- Unit Testing: Node.js built-in test runner for payment-signature, payment-mode and order utility functions.
+- Integration Testing: Frontend requests tested against the running Express and MongoDB environment.
+- API Testing: Book, order, authentication, dashboard, contact and newsletter endpoints tested with Postman or equivalent tools.
+- System Testing: Complete visitor, customer and administrator workflows run in the browser.
+- Black-Box Testing: Validate visible UI behavior and HTTP responses without internal implementation details.
+- Security Testing: Invalid and missing JWT tokens, direct unauthorised route access, CORS, and protected endpoints.
+- Build and Static Testing: Frontend production build and ESLint validation.
+
+9.2 Test Cases and Results:
+The repository contains automated Node.js tests in backend/test for payment signatures, payment modes and order utility behavior. Additional manual test cases should record actual results before submission.
+
+Suggested test cases:
+1. Valid customer registration - expected: Firebase account created - actual: [TO BE RECORDED].
+2. Invalid login credentials - expected: login rejected with an error - actual: [TO BE RECORDED].
+3. Search existing book title - expected: matching catalog cards displayed - actual: [TO BE RECORDED].
+4. Search unknown title - expected: no-result state displayed - actual: [TO BE RECORDED].
+5. Add book to cart - expected: quantity/cart state and total update - actual: [TO BE RECORDED].
+6. Reload cart page - expected: local-storage cart selections persist - actual: [TO BE RECORDED].
+7. COD checkout - expected: order created with COD/payment status - actual: [TO BE RECORDED].
+8. Stripe checkout - expected: Stripe session created and payment confirmed by webhook - actual: [TO BE RECORDED].
+9. Cancel eligible order - expected: order status becomes cancelled - actual: [TO BE RECORDED].
+10. Administrator login - expected: valid JWT issued - actual: [TO BE RECORDED].
+11. Missing/invalid admin token - expected: protected API returns 401/403 - actual: [TO BE RECORDED].
+12. Add, edit and delete book - expected: catalog and cached frontend refresh - actual: [TO BE RECORDED].
+13. Contact form submission - expected: message stored and visible in feedback inbox - actual: [TO BE RECORDED].
+14. Newsletter duplicate submission - expected: duplicate subscriber not created - actual: [TO BE RECORDED].
+15. Frontend production build - expected: build completes successfully - actual: run npm run build.
+16. Frontend lint - expected: no blocking lint errors - actual: run npm run lint.
+
+
+CHAPTER 10: Results and Analysis
+
+10.1 Performance Evaluation:
+Actual application benchmarks must be measured in the submitted environment and replaced in this section. Recommended measurements:
+- Initial frontend load time.
+- Home/catalog API response time.
+- Book-detail API response time.
+- Order creation response time.
+- Stripe session creation response time.
+- Frontend Lighthouse performance, accessibility, best-practice and SEO scores.
+- MongoDB query time for catalog and dashboard operations.
+
+At present, no fabricated benchmark values are included. Test values should be obtained with the final deployment and several representative browser/API requests.
+
+10.2 Result Analysis:
+The implementation demonstrates that a modular MERN-style architecture can integrate a public storefront, customer authentication, protected administration, database-backed catalog/order operations and external payment/authentication services. The server-side controller logic should be verified against the initial objectives, particularly server-side price validation, protected authorization, cart persistence and accurate dashboard metrics. Final analysis should compare measured response times and test-pass counts with the accepted objectives.
+
+
+CHAPTER 11: Conclusion
+
+Conclusion Points:
+- The project successfully presents a complete full-stack online bookstore structure with separate customer and administrator experiences.
+- React.js, Redux and RTK Query support a responsive and modular browser interface.
+- Express, Mongoose and MongoDB provide REST-based persistence and business logic.
+- Firebase separates customer identity from administrator login.
+- JWT middleware protects administrator functionality.
+- Server-side catalog prices improve order-total reliability.
+- COD, demo and Stripe checkout methods cover development and configured production payment needs.
+- The project can serve as a practical foundation for an independent digital bookstore.
+
+
+CHAPTER 12: Future Scope
+
+Future Enhancements:
+1. Add backend multipart image upload and permanent cloud image storage.
+2. Add native Android or iOS applications.
+3. Add automatic email campaign and newsletter delivery.
+4. Integrate courier APIs and real-time shipment tracking.
+5. Add product reviews, ratings and wish-list recommendations.
+6. Add AI-based personalized recommendations.
+7. Add multi-language support and localization.
+8. Add role-based permissions for multiple administrator levels.
+9. Add automated CI/CD pipelines and end-to-end browser tests.
+10. Improve order analytics with forecasting and downloadable reports.
+
+
+CHAPTER 13: References
+
+Sources Used:
+- React Official Documentation: https://react.dev/
+- React Router Official Documentation: https://reactrouter.com/
+- Redux Toolkit Official Documentation: https://redux-toolkit.js.org/
+- Vite Official Documentation: https://vite.dev/
+- Tailwind CSS Official Documentation: https://tailwindcss.com/
+- Node.js Official Documentation: https://nodejs.org/docs/latest/api/
+- Express.js Official Documentation: https://expressjs.com/
+- Mongoose Official Documentation: https://mongoosejs.com/docs/
+- MongoDB Official Documentation: https://www.mongodb.com/docs/
+- Firebase Authentication Documentation: https://firebase.google.com/docs/auth
+- Firebase Admin SDK Documentation: https://firebase.google.com/docs/admin/setup
+- JSON Web Token Documentation: https://jwt.io/introduction
+- Stripe Checkout Documentation: https://docs.stripe.com/payments/checkout
+- Stripe Webhooks Documentation: https://docs.stripe.com/webhooks
+- Chart.js Official Documentation: https://www.chartjs.org/docs/latest/
+- MDN Web Docs - JavaScript and Web APIs: https://developer.mozilla.org/
+
+
+PART 2B: RESEARCH / PATENT PROJECT SECTION
+
+Status: Not applicable.
+
+This project is an application/software development project. The Research / Patent chapter templates are therefore not filled.
