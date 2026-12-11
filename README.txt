@@ -114,9 +114,9 @@ Book cover files are not uploaded to the backend.
     Frontend/src/assets/books. Arbitrary files selected from a computer are
     not copied to the application or stored by the API.
 
-Price controls currently use browser number-input defaults.
-    Depending on the browser, fractional prices may be rejected by the form's
-    default step of 1. See SRC.txt for this and other implementation notes.
+Book prices are denominated in INR and accept fractional rupee values to two
+decimal places. Stripe checkout uses the current catalog prices and validates
+the final payment status on the backend.
 
 QUICK START
 -----------
@@ -125,12 +125,16 @@ QUICK START
 2. Create Frontend/.env.local from Frontend/.env.example and provide the
    Firebase web application configuration.
 3. Configure backend/.env with a MongoDB connection string and a strong,
-   private JWT secret. For the admin customer-creation feature, also configure
-   Firebase Admin SDK credentials as described in SetupProject.txt.
+   private JWT secret. For Stripe checkout, configure Stripe test keys and a
+   webhook signing secret as described in SetupProject.txt. For the admin
+   customer-creation feature, also configure Firebase Admin SDK credentials.
 4. Open two terminals. Run the frontend from Frontend/ and the backend from
    backend/.
 5. Open the Vite URL printed in the frontend terminal, normally
-   http://localhost:5173.
+   http://localhost:5173. Local development includes a clearly labeled demo
+   payment that charges no money and needs no gateway credentials. Stripe
+   checkout requires backend Stripe secrets; cash on delivery also remains
+   available.
 
 The complete Windows setup, administrator seeding precautions, commands, and
 troubleshooting instructions are in SetupProject.txt.
